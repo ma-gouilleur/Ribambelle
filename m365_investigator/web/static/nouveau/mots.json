@@ -1,0 +1,152 @@
+{
+ "pages": {
+  "synthese": "Synthèse", "sessions": "Sessions", "chronologie": "Chronologie", "entree": "Point d'entrée", "actions": "Actions pendant l'attaque",
+  "changements": "Changements du compte", "applications": "Applications autorisées", "sorties": "Données sorties", "touches": "Qui d'autre est touché ?", "entra": "Journal Entra brut",
+  "demander": "Demander des données", "demandes": "Demandes déjà faites", "droits": "Droits chez le client", "journaux": "Journaux actifs", "fichiers": "Fichiers du dossier",
+  "rapport": "Rapport", "reponse": "Lire la réponse d'une IA", "dossiers": "Tous les dossiers", "reglages": "Réglages"
+ },
+ "groupes": [
+  ["Enquête", ["synthese", "sessions", "chronologie", "entree", "actions", "changements", "applications", "sorties", "touches"]],
+  ["Données", ["demander", "demandes", "droits", "journaux", "fichiers"]],
+  ["Partager", ["rapport", "reponse"]]
+ ],
+ "anciennes_pages": {
+  "1 Collecte": "demander", "2 Sessions": "sessions", "3 Extraction": "demander", "4 Activité": "actions", "4 Compte": "changements", "4 Applications": "applications",
+  "4 Exfiltration": "sorties", "4 Point d'entrée": "entree", "4 Audit Entra": "entra", "5 Timeline": "chronologie", "6 Rapport": "rapport"
+ },
+ "anciens_boutons": {
+  "Reprendre la collecte": "Reprendre la collecte arrêtée",
+  "Lancer la collecte": "Voir ce qui va partir",
+  "Rattraper les échecs": "Renvoyer ce qui a échoué",
+  "Extraire l'activité": "Activité pendant l'attaque",
+  "Extraire le point d'entrée": "Point d'entrée",
+  "Rechercher les accès aux fichiers partagés": "Accès aux fichiers partagés",
+  "Rechercher ce que font les applications cochées": "Applications",
+  "Géolocaliser en ligne": "Pays des adresses IP",
+  "Débloquer": "Débloquer ce dossier",
+  "Réparer": "Remettre la copie de secours",
+  "Mettre la base à jour": "Mettre ce dossier à jour",
+  "Continuer sans ce fichier": "Continuer sans ce fichier"
+ },
+ "anciennes_demandes": {
+  "Extraction de l'activité et du point d'entrée": "Activité pendant l'attaque et point d'entrée",
+  "Extraction de l'activité": "Activité pendant l'attaque",
+  "Extraction du point d'entrée": "Point d'entrée",
+  "Recherche des fichiers partagés": "Accès aux fichiers partagés",
+  "Recherche par application": "Applications",
+  "Géolocalisation en ligne": "Pays des adresses IP",
+  "Interrogation de Have I Been Pwned": "Fuites connues",
+  "Collecte, rattrapage des échecs": "Collecte, seulement ce qui avait échoué",
+  "Collecte, prolongation": "Collecte, nouvelles dates seulement"
+ },
+ "attributions": {
+  "session": "Oui, même session",
+  "linked": "Sans doute, même appareil",
+  "ip": "Oui, même IP",
+  "app": "Oui, son application",
+  "time": "Sans doute, seul connecté",
+  "unattributed": "On ne sait pas",
+  "legitimate": "Non, l'employé"
+ },
+ "attributions_raisons": {
+  "session": "L'événement porte l'identifiant d'une session jugée malveillante.",
+  "linked": "L'événement a le même numéro de corrélation qu'une connexion d'une session jugée malveillante, à 10 minutes au plus. Microsoft ne garantit pas ce numéro.",
+  "ip": "L'événement vient de l'adresse IP d'une session jugée malveillante, et d'aucune session de l'employé.",
+  "app": "L'événement a été fait par une application jugée malveillante.",
+  "time": "Ni la session ni l'adresse IP ne disent qui a agi, mais aucune session de l'employé n'était active à ce moment.",
+  "unattributed": "L'attaquant et l'employé étaient connectés en même temps, et ni la session ni l'adresse IP ne les départagent.",
+  "legitimate": "La session ou l'adresse IP est celle de l'employé."
+ },
+ "attribution_titre": "L'attaquant ?",
+ "etiquettes": {
+  "blacklisted_country": "Pays en liste noire", "blacklisted_user_agent": "User agent signalé", "device_code": "Code d'appareil", "failed_burst": "Rafale d'échecs",
+  "hosting_network": "Hébergeur", "impossible_travel": "Voyage impossible", "mfa_after_denial": "MFA réussie après un refus", "mfa_denied": "MFA refusée ou sans réponse",
+  "microsoft_risk": "Risque signalé par Microsoft", "rare_asn": "ASN rare", "rare_country": "Pays rare", "ropc": "Mot de passe envoyé directement",
+  "unknown_network": "Session utilisée depuis un réseau inconnu", "vpn_network": "VPN possible",
+  "reported_network": "Réseau signalé", "used_after_reaction": "Encore utilisée après la réaction du client", "linked_session": "Liée à une session cochée",
+  "previous_account": "Ancien compte, même adresse", "other_account": "Autre compte, même adresse", "unverified_account": "Compte non vérifié",
+  "coupe l'audit": "Coupure de l'audit", "réduit l'audit": "Audit de la boîte réduit", "change la conservation de l'audit": "Conservation de l'audit modifiée",
+  "bec_inbox_rule": "Règle de boîte typique d'une fraude au virement", "nom affiché trompeur": "Nom affiché trompeur", "external_forwarding": "Transfert vers un domaine externe",
+  "inbox_rule_deleted": "Règle de boîte supprimée", "mail_oauth_consent": "Consentement donnant accès à la messagerie",
+  "mailbox_full_access": "Accès complet à la boîte accordé à un tiers", "mfa_added_during_compromise": "Méthode MFA ajoutée pendant la compromission",
+  "suspicious_security_action": "Action suspecte sur la sécurité du compte", "unverified_foreign_app": "Consentement à une application non vérifiée d'un autre tenant"
+ },
+ "operations": {
+  "UserLoggedIn": "Connexion", "UserLoginFailed": "Connexion en échec",
+  "MailItemsAccessed": "Mails lus", "AttachmentAccess": "Pièce jointe ouverte", "MessageBind": "Mail ouvert (ancien journal)",
+  "Send": "Mail envoyé", "SendAs": "Mail envoyé au nom d'un autre", "SendOnBehalf": "Mail envoyé de la part d'un autre",
+  "HardDelete": "Mail supprimé définitivement", "SoftDelete": "Mail retiré des éléments supprimés", "MoveToDeletedItems": "Mail mis à la corbeille", "Move": "Mail déplacé",
+  "Create": "Élément créé dans la boîte", "Update": "Élément modifié dans la boîte",
+  "New-InboxRule": "Règle de boîte créée", "Set-InboxRule": "Règle de boîte modifiée", "Enable-InboxRule": "Règle de boîte activée", "Disable-InboxRule": "Règle de boîte désactivée",
+  "Remove-InboxRule": "Règle de boîte retirée", "UpdateInboxRules": "Règles de boîte modifiées depuis Outlook",
+  "Set-Mailbox": "Réglages de la boîte modifiés", "Add-MailboxPermission": "Accès à la boîte accordé", "Remove-MailboxPermission": "Accès à la boîte retiré",
+  "Add-RecipientPermission": "Droit d'envoyer au nom de la boîte accordé", "Add-MailboxFolderPermission": "Accès à un dossier de la boîte accordé",
+  "AddFolderPermissions": "Accès à un dossier accordé depuis Outlook", "ModifyFolderPermissions": "Accès à un dossier modifié", "RemoveFolderPermissions": "Accès à un dossier retiré",
+  "New-TransportRule": "Règle de transport créée", "Set-TransportRule": "Règle de transport modifiée", "Add-RoleGroupMember": "Membre ajouté à un rôle Exchange",
+  "New-ManagementRoleAssignment": "Rôle Exchange attribué",
+  "Add member to role": "Rôle d'administration donné", "Add member to role.": "Rôle d'administration donné",
+  "Consent to application": "Application autorisée", "Consent to application.": "Application autorisée",
+  "Add delegated permission grant": "Permission donnée à une application", "Add delegated permission grant.": "Permission donnée à une application",
+  "FileAccessed": "Fichier ouvert", "FileAccessedExtended": "Fichier ouvert longtemps", "FileDownloaded": "Fichier téléchargé", "FileUploaded": "Fichier déposé", "FileModified": "Fichier modifié",
+  "FilePreviewed": "Aperçu d'un fichier", "FileDeleted": "Fichier supprimé", "FileCopied": "Fichier copié", "FolderCopied": "Dossier copié",
+  "FileSyncDownloadedFull": "Fichier synchronisé sur un poste", "FileSyncDownloadedPartial": "Modifications d'un fichier synchronisées sur un poste", "ManagedSyncClientAllowed": "Synchronisation autorisée pour un poste",
+  "SharingSet": "Partage réglé", "SharingInvitationCreated": "Invitation à un partage envoyée", "AnonymousLinkCreated": "Lien ouvert à tous créé", "SecureLinkCreated": "Lien réservé à des personnes créé",
+  "CompanyLinkCreated": "Lien ouvert à l'entreprise créé", "AddedToSecureLink": "Personne ajoutée à un lien", "SiteCollectionAdminAdded": "Administrateur de site ajouté",
+  "AnonymousLinkUsed": "Lien ouvert à tous utilisé", "CompanyLinkUsed": "Lien ouvert à l'entreprise utilisé", "SecureLinkUsed": "Lien réservé à des personnes utilisé",
+  "SharingInvitationAccepted": "Invitation à un partage acceptée", "AccessRequestAccepted": "Demande d'accès acceptée",
+  "MessagesExported": "Messages Teams exportés", "ChatRetrieved": "Conversation Teams lue", "MessageRead": "Message Teams lu", "MessagesListed": "Messages Teams listés",
+  "MessageHostedContentRead": "Image d'un message Teams lue", "MessageHostedContentsListed": "Images d'un message Teams listées",
+  "GraphMeetingRecordingContentRead": "Enregistrement de réunion lu", "GraphMeetingTranscriptContentRead": "Transcription de réunion lue",
+  "RecordingsExported": "Enregistrements de réunion exportés", "TranscriptsExported": "Transcriptions de réunion exportées", "CreatedExportJob": "Export Teams lancé",
+  "MessageCreatedHasLink": "Message Teams avec un lien", "MessageEditedHasLink": "Message Teams modifié, avec un lien", "UserAccepted": "Conversation Teams acceptée",
+  "PurviewSearchExportJobSubmitted": "Export d'une recherche eDiscovery", "ReviewSetExportJobSubmitted": "Export d'un dossier eDiscovery",
+  "ExportForm": "Réponses d'un formulaire exportées", "ViewResponses": "Réponses d'un formulaire lues", "GetSummaryLink": "Lien vers les réponses d'un formulaire créé",
+  "SearchQueryInitiatedExchange": "Recherche dans la boîte", "SearchQueryInitiatedSharePoint": "Recherche dans SharePoint", "SearchQueryInitiatedSharepoint": "Recherche dans SharePoint",
+  "SearchQueryPerformed": "Recherche dans un site",
+  "Create application password for user": "Mot de passe d'application créé", "Delete application password for user": "Mot de passe d'application supprimé",
+  "Delete user": "Compte supprimé", "Register device": "Appareil enregistré", "Unregister device": "Appareil retiré", "Disable account": "Compte désactivé", "Enable account": "Compte activé",
+  "User registered security info": "Méthode MFA ajoutée par le compte", "Admin registered security info": "Méthode MFA ajoutée par un administrateur",
+  "Security info saved for self-service password reset": "Méthode de réinitialisation enregistrée", "Add Passkey (device-bound)": "Clé d'accès ajoutée",
+  "Add passwordless phone sign-in credential": "Connexion par téléphone ajoutée", "Add Windows Hello for Business credential": "Windows Hello ajouté", "Add platform credential": "Identifiant de plateforme ajouté",
+  "User changed default security info": "Méthode MFA par défaut changée", "User deleted security info": "Méthode MFA supprimée par le compte", "Admin deleted security info": "Méthode MFA supprimée par un administrateur",
+  "Delete Passkey (device-bound)": "Clé d'accès supprimée", "Delete passwordless phone sign-in credential": "Connexion par téléphone supprimée",
+  "Delete Windows Hello for Business credential": "Windows Hello supprimé", "Delete platform credential": "Identifiant de plateforme supprimé",
+  "User updated security info": "Méthode MFA modifiée par le compte", "Admin updated security info": "Méthode MFA modifiée par un administrateur",
+  "Restore multifactor authentication on all remembered devices": "MFA redemandée sur tous les appareils", "Disable Strong Authentication": "MFA désactivée pour le compte",
+  "Enable Strong Authentication": "MFA activée pour le compte", "Update per-user multifactor authentication state": "État de la MFA du compte modifié",
+  "Change user password": "Mot de passe changé", "Change password (self-service)": "Mot de passe changé par le compte", "Set force change user password": "Changement de mot de passe exigé",
+  "Reset user password": "Mot de passe réinitialisé", "Reset password": "Réinitialisation du mot de passe", "Reset password (by admin)": "Mot de passe réinitialisé par un administrateur",
+  "Reset password (self-service)": "Mot de passe réinitialisé par le compte", "Blocked from self-service password reset": "Réinitialisation du mot de passe bloquée",
+  "Update StsRefreshTokenValidFrom Timestamp": "Sessions révoquées", "Suspicious activity reported": "Activité suspecte signalée",
+  "Fraud reported - no action taken": "Fraude signalée, sans suite", "Fraud reported - user is blocked for MFA": "Fraude signalée, MFA bloquée", "Unlock user account (self-service)": "Compte débloqué par le compte",
+  "User started password change": "Changement de mot de passe commencé", "User started password reset": "Réinitialisation du mot de passe commencée par le compte", "Admin started password reset": "Réinitialisation du mot de passe commencée par un administrateur",
+  "Add registered owner to device": "Propriétaire donné à un appareil", "Add registered users to device": "Utilisateur donné à un appareil",
+  "Remove registered owner from device": "Propriétaire retiré d'un appareil", "Remove registered users from device": "Utilisateur retiré d'un appareil",
+  "Update PasswordProfile": "Profil du mot de passe modifié", "Self-service password reset flow activity progress": "Étape d'une réinitialisation du mot de passe", "Update user": "Fiche du compte modifiée"
+ },
+ "resultats": {
+  "": "Arrêté avant la fin", "collected": "Lu", "empty": "Lu, rien trouvé", "partial_retention": "Lu, Microsoft n'avait plus le début", "fallback_used": "Lu par un autre chemin", "incomplete": "Lu en partie",
+  "unavailable_license": "Licence absente", "denied_role": "Échec : rôle manquant", "error": "Échec", "not_requested": "Pas demandé", "no_mailbox": "Aucune boîte aux lettres",
+  "no_account": "Pas lu, compte supprimé ou inconnu", "onprem_mailbox": "Pas lu, boîte sur un serveur du client", "dérivé": "Décompte"
+ },
+ "releve": {
+  "request": "Demande", "sought": "Ce qui a été cherché", "status": "Résultat", "event_count": "Trouvé", "from_utc": "Depuis (UTC)", "to_utc": "Jusqu'à (UTC)", "reason": "Raison",
+  "source_id": "Nom interne", "api_used": "API", "endpoint": "Adresse appelée"
+ },
+ "types_lisibles": {"file": "Noms de fichiers", "email": "E-mails", "domain": "Domaines", "ip": "IP", "guid": "Identifiants", "person": "Personnes", "group": "Groupes", "phone": "Téléphones", "host": "Postes"},
+ "sources": {
+  "session": "Sessions", "entra_audit": "Audit Entra", "ual_persistence": "Historique de persistance", "ual_tenant": "Effacement des traces", "activity": "Activité pendant l'attaque",
+  "entry_mail": "Point d'entrée", "state": "État du compte", "ual": "Audit unifié"
+ },
+ "fichiers_de": {
+  "signins": "Connexions", "ual": "Connexions, par l'audit unifié", "entra_audit": "Audit Entra", "licenses": "Licences", "account_user": "Fiche du compte", "account_mfa": "Méthodes MFA",
+  "account_devices": "Appareils", "account_oauth": "Consentements", "account_apps": "Applications", "account_roles": "Rôles d'administration", "tenant_domains": "Domaines du client",
+  "tenant_changes": "Créations chez le client", "mailbox_recipient": "Type de la boîte", "mailbox_rules": "Règles de la boîte", "mailbox_forwarding": "Transfert de la boîte",
+  "mailbox_permissions": "Permissions de la boîte", "mailbox_audit": "Audit de la boîte", "ual_persistence": "Historique de persistance", "ual_tenant": "Effacement des traces",
+  "activity_ual": "Activité pendant l'attaque", "entry_ual": "Point d'entrée", "message_trace": "Suivi des messages", "shared_ual": "Accès aux fichiers partagés", "application_ual": "Applications cherchées"
+ },
+ "niveaux": {"malveillant": "Malveillant", "pré-marqué": "À juger", "autre": "Rien de signalé"},
+ "taches": {
+  "collect": "Collecte", "activity": "Activité", "entry": "Point d'entrée", "shared": "Fichiers partagés", "applications": "Applications", "geo": "Pays des IP", "files": "Mise à jour du dossier", "hibp": "Fuites"
+ }
+}

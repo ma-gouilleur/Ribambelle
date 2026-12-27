@@ -1,0 +1,8 @@
+id: mailbox_full_access
+label: Accès complet à la boîte accordé à un tiers
+description: >-
+  Un FullAccess explicite (non hérité, non refusé) accordé à un autre principal
+  que le compte, ou un événement Add-MailboxPermission avec FullAccess.
+type: mailbox_full_access
+rights: [FullAccess]
+excluded_principals: ['NT AUTHORITY\SELF']

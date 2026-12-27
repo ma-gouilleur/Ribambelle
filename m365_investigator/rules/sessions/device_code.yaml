@@ -1,0 +1,9 @@
+id: device_code
+label: Code d'appareil
+description: >-
+  Connexion par code d'appareil, ou connexion d'une session que Microsoft dit
+  ouverte ainsi.
+type: value_in
+fields:
+  auth_protocol: [deviceCode]
+  transfer_method: [deviceCodeFlow]

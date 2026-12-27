@@ -1,0 +1,5 @@
+id: blacklisted_user_agent
+label: User agent signalé
+description: Le user agent contient une entrée de la liste des user agents, sans tenir compte de la casse.
+type: reference
+field: user_agent

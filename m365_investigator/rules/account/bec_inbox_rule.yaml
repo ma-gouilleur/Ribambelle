@@ -1,0 +1,14 @@
+id: bec_inbox_rule
+label: Règle de boîte typique d'une fraude au virement
+description: >-
+  Une règle qui déplace vers un dossier de la liste, supprime un message, ou a
+  une condition qui contient un mot-clé de la liste. Comparaison sans casse ni
+  accents, sur une sous-chaîne.
+type: inbox_rule_bec
+folders: [Flux RSS, RSS Feeds, RSS Subscriptions, Archive, Historique des conversations, Conversation History]
+keywords: [facture, paiement, virement]
+# Champs lus dans une règle (Get-InboxRule) ou dans les paramètres d'un
+# événement New-InboxRule / Set-InboxRule ; une règle créée dans Outlook (UpdateInboxRules) y est lue par activity_parsers.rule_update.
+folder_fields: [MoveToFolder]
+delete_fields: [DeleteMessage, SoftDeleteMessage]
+condition_fields: [SubjectContainsWords, BodyContainsWords, SubjectOrBodyContainsWords, FromAddressContainsWords, HeaderContainsWords]

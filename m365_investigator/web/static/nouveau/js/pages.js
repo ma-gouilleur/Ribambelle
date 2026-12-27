@@ -1,0 +1,20 @@
+import actions from "./pages/actions.js";
+import applications from "./pages/applications.js";
+import changements from "./pages/changements.js";
+import chronologie from "./pages/chronologie.js";
+import demander from "./pages/demander.js";
+import demandes from "./pages/demandes.js";
+import dossiers from "./pages/dossiers.js";
+import droits from "./pages/droits.js";
+import entree from "./pages/entree.js";
+import fichiers from "./pages/fichiers.js";
+import journaux from "./pages/journaux.js";
+import rapport from "./pages/rapport.js";
+import reglages from "./pages/reglages.js";
+import reponse from "./pages/reponse.js";
+import sessions from "./pages/sessions.js";
+import sorties from "./pages/sorties.js";
+import synthese from "./pages/synthese.js";
+import touches from "./pages/touches.js";
+
+export const PAGES = { synthese, sessions, chronologie, entree, actions, changements, applications, sorties, touches, demander, demandes, droits, journaux, fichiers, rapport, reponse, dossiers, reglages };

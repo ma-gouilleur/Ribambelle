@@ -1,0 +1,8 @@
+id: mfa_after_denial
+label: MFA réussie après un refus
+description: >-
+  Connexion réussie dont la MFA vient d'être validée, dans les 60 minutes (bornes
+  comprises) qui suivent une connexion marquée mfa_denied, quelle que soit l'IP.
+type: mfa_after
+after: mfa_denied
+window_minutes: 60

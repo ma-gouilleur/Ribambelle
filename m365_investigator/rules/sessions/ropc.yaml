@@ -1,0 +1,8 @@
+id: ropc
+label: Mot de passe envoyé directement
+description: >-
+  Protocole ropc : une application a envoyé elle-même le nom et le mot de passe,
+  sans page de connexion ni MFA.
+type: value_in
+fields:
+  auth_protocol: [ropc]

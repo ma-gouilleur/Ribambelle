@@ -1,0 +1,8 @@
+id: rare_country
+label: Pays rare
+description: >-
+  La session contient un pays présent dans moins de 10 % des sessions de
+  l'utilisateur sur la période collectée (exactement 10 % ne déclenche pas).
+type: rare_value
+field: country_code
+max_share_percent: 10

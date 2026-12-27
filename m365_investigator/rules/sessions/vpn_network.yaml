@@ -1,0 +1,7 @@
+id: vpn_network
+label: VPN possible
+description: >-
+  Des VPN utilisent le réseau de la connexion, selon la liste des VPN ou OpenASN. Lève aussi reported_network, « Réseau
+  signalé », quand la liste n'y nomme aucun VPN.
+type: reference
+field: asn

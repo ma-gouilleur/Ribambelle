@@ -1,0 +1,7 @@
+id: mail_oauth_consent
+label: Consentement donnant accès à la messagerie
+description: >-
+  Un consentement ou une attribution de rôle d'application dont les permissions
+  comprennent une de la liste (sans tenir compte de la casse).
+type: oauth_permissions
+permissions: [Mail.Read, Mail.ReadWrite, Mail.Send, MailboxSettings.ReadWrite, EWS.AccessAsUser.All, IMAP.AccessAsUser.All, POP.AccessAsUser.All, SMTP.Send]

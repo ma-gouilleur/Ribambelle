@@ -1,0 +1,1470 @@
+
+auth:
+  graph_scopes:
+    - scope: LicenseAssignment.Read.All
+      for: licenses
+      source: https://learn.microsoft.com/en-us/graph/api/subscribedsku-list?view=graph-rest-1.0
+    - scope: AuditLog.Read.All
+      for: [signins, entra_audit]
+      source: https://learn.microsoft.com/en-us/graph/api/signin-list?view=graph-rest-beta
+    - scope: AuditLogsQuery.Read.All
+      for: ual
+      # La doc liste AuditLogsQuery-Entra.Read.All comme le moins privilégié, et
+      # des variantes par service (Exchange, SharePoint, OneDrive…). Aucune page ne
+      # dit ce que couvre chacune. On prend AuditLogsQuery.Read.All, qui figure
+      # parmi les permissions acceptées, pour lire tous les services de l'UAL.
+      coverage: unverified
+      source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    - scope: UserAuthenticationMethod.Read.All
+      for: account_mfa
+      # Moins privilégiée pour les méthodes d'un autre utilisateur que soi.
+      source: https://learn.microsoft.com/en-us/graph/api/authentication-list-methods?view=graph-rest-1.0
+    - scope: Directory.Read.All
+      for: [account_user, account_devices, account_oauth, account_roles, tenant_domains]
+      # Une seule permission de lecture pour les quatre listes. Les moins
+      # privilégiées documentées sont User.Read (appareils), Directory.Read.All
+      # (consentements), AppRoleAssignment.ReadWrite.All (attributions : une
+      # permission d'écriture, écartée) et RoleManagement.Read.Directory (rôles) ;
+      # Directory.Read.All figure parmi les permissions acceptées des quatre pages.
+      source:
+        - https://learn.microsoft.com/en-us/graph/api/user-list-registereddevices?view=graph-rest-1.0
+        - https://learn.microsoft.com/en-us/graph/api/user-list-oauth2permissiongrants?view=graph-rest-1.0
+        - https://learn.microsoft.com/en-us/graph/api/user-list-approleassignments?view=graph-rest-1.0
+        - https://learn.microsoft.com/en-us/graph/api/rbacapplication-list-roleassignments?view=graph-rest-1.0
+        # Amendements (pages lues le 2026-10-28) : Directory.Read.All figure aussi
+        # parmi les permissions déléguées de GET /organization (la moins
+        # privilégiée y est User.Read) et de GET /servicePrincipals/{id} (la moins
+        # privilégiée y est Application.Read.All). Aucune permission ajoutée.
+        - https://learn.microsoft.com/en-us/graph/api/organization-list?view=graph-rest-1.0
+        - https://learn.microsoft.com/en-us/graph/api/serviceprincipal-get?view=graph-rest-1.0
+  # Jeton délégué pour Connect-ExchangeOnline -AccessToken (repli UAL).
+  # La doc dit que -AccessToken se combine avec -UserPrincipalName selon le type de
+  # jeton, sans préciser l'audience attendue ni si un jeton MSAL délégué tiers est
+  # accepté : à confirmer par l'utilisateur sur un tenant.
+  exo_scope: https://outlook.office365.com/.default
+  exo_scope_status: unverified
+  exo_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/connect-exchangeonline
+
+# Plans de service lus dans subscribedSkus[].servicePlans[].servicePlanName.
+service_plans:
+  entra_p1: AAD_PREMIUM
+  entra_p2: AAD_PREMIUM_P2
+  audit_premium: M365_ADVANCED_AUDITING
+  source: https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference
+  # servicePlanId du même plan, comparé aux assignedPlans du Compte Entra (identifiant relu
+  # le 2026-11-18 dans la table ci-dessus). Rétention de l'UAL propre au compte
+  # : reconnaître un compte E5 par ce plan est
+  # une déduction, pas une règle documentée.
+  audit_premium_id: 2f442157-a11c-46b9-ae5b-6e39ff4e5849
+  audit_premium_id_status: deduction
+
+sources:
+  licenses:
+    label: Licences du tenant
+    endpoint: GET https://graph.microsoft.com/v1.0/subscribedSkus
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/subscribedsku-list?view=graph-rest-1.0
+    license: none
+    license_source: unverified   # la page n'énonce aucune exigence de licence
+    scope: LicenseAssignment.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/subscribedsku-list?view=graph-rest-1.0
+    role: Global Reader | Directory Readers
+    role_source: https://learn.microsoft.com/en-us/graph/api/subscribedsku-list?view=graph-rest-1.0
+    retention_days: null         # état courant, pas un journal
+    fallback: null
+
+  signins:
+    label: Connexions (sign-ins)
+    endpoint: GET https://graph.microsoft.com/beta/auditLogs/signIns
+    # « Only interactive sign-ins are returned through GET signins API requests
+    # unless you set an explicit filter on the signInEventType property »
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/signin-list?view=graph-rest-beta
+    # « You must have a Microsoft Entra ID P1 or P2 license to download sign-in
+    # logs using the Microsoft Graph API. »
+    license: entra_p1
+    license_source: https://learn.microsoft.com/en-us/graph/api/resources/signin?view=graph-rest-beta
+    scope: AuditLog.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/signin-list?view=graph-rest-beta
+    role: Reports Reader | Security Reader | Global Reader
+    # Lire appliedConditionalAccessPolicies demande Security Reader ou Global Reader.
+    role_source: https://learn.microsoft.com/en-us/graph/api/signin-list?view=graph-rest-beta
+    retention_days:
+      free: 7
+      entra_p1: 30
+      entra_p2: 30
+    retention_source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention
+    page_size: 1000
+    page_size_source: https://learn.microsoft.com/en-us/graph/api/signin-list?view=graph-rest-beta
+    slice_days: 3
+    slice_days_source: https://learn.microsoft.com/en-us/graph/throttling-limits
+    # Code et message documentés pour v1.0 (page Troubleshoot « Neither tenant is B2C or
+    # tenant doesn't have premium license », requête GET …/v1.0/auditLogs/signIns) :
+    # « 'code': 'Authentication_RequestFromNonPremiumTenantOrB2CTenant', 'message':
+    # 'Neither tenant is B2C or tenant doesn't have premium license' ». Le statut HTTP
+    # n'est pas documenté ; l'outil appelle beta.
+    license_error_codes: [Authentication_RequestFromNonPremiumTenantOrB2CTenant]
+    license_error_codes_status: documented
+    license_error_codes_source: https://learn.microsoft.com/en-us/troubleshoot/entra/entra-id/users-groups-entra-apis/b2c-or-tenant-premium-license-sign-in-activities
+    license_error_http_status: unverified
+    license_error_messages: ["premium license", "non premium", "nonpremium"]
+    license_error_source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-analyze-activity-logs-with-microsoft-graph
+    fallback:
+      source_id: ual
+      operations: [UserLoggedIn, UserLoginFailed]
+      # Record type 15 = AzureActiveDirectoryStsLogon.
+      record_type: azureActiveDirectoryStsLogon
+      record_type_source: https://learn.microsoft.com/en-us/office/office-365-management-api/office-365-management-activity-api-schema
+      # Aucune page lue ne dit si l'UAL contient les connexions non interactives.
+      non_interactive_in_ual: unverified
+      reason: >-
+        Licence Entra ID P1 absente ou refusée : connexions tirées de l'UAL
+        (UserLoggedIn / UserLoginFailed), pays et ASN tirés d'IPinfo Lite.
+        Les connexions non interactives sont a priori absentes de l'UAL
+        (non confirmé par la documentation Microsoft).
+
+  ual:
+    label: Journal d'audit unifié (UAL)
+    endpoint: POST https://graph.microsoft.com/v1.0/security/auditLog/queries
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    # Audit Search Graph API listée dans Audit (Standard) et Audit (Premium).
+    license: audit_standard
+    license_source: https://learn.microsoft.com/en-us/purview/audit-solutions-overview
+    scope: AuditLogsQuery.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    # Rôles Purview pour chercher dans l'audit ; la doc ne dit pas s'ils
+    # s'appliquent aussi à l'API Graph.
+    role: View-Only Audit Logs | Audit Logs (Purview)
+    role_source: https://learn.microsoft.com/en-us/purview/audit-get-started
+    role_applies_to_graph: unverified
+    retention_days:
+      audit_standard: 180
+      # Premium : 1 an pour Entra ID, Exchange, OneDrive et SharePoint, 180 j sinon.
+      audit_premium: 365
+      # Module complémentaire de rétention 10 ans, en plus d'une licence E5.
+      audit_10y_addon: 3650
+    retention_source: https://learn.microsoft.com/en-us/purview/audit-log-retention-policies
+    poll_status_values: [notStarted, running, succeeded, failed, cancelled]
+    poll_status_source: https://learn.microsoft.com/en-us/graph/api/resources/security-auditlogquery?view=graph-rest-1.0
+    # Période maximale : UAL restreinte aux opérations de connexion. « operationFilters
+    # | String collection | The name of the user or admin activity. […] Optional. »
+    operation_filter: operationFilters
+    operation_filter_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    fallback:
+      method: Search-UnifiedAuditLog (powershell.exe 5.1, module ExchangeOnlineManagement)
+      method_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+      # Retrait de la cmdlet : plus aucun enregistrement renvoyé après cette date (Centre de messages,
+      # MC1505599 ; Microsoft Learn n'en dit rien au 2026-11-21). Après elle, le repli n'est plus tenté.
+      retired_utc: "2027-10-15T00:00:00Z"
+      retired_source: https://mc.merill.net/message/MC1505599
+      role: View-Only Audit Logs | Audit Logs (Exchange)
+      role_source: https://learn.microsoft.com/en-us/purview/audit-search
+      # ReturnLargeSet : au plus 50 000 résultats par session de recherche,
+      # ResultSize au plus 5 000 par appel.
+      max_results_per_session: 50000
+      max_result_size: 5000
+      limits_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+      # « The Operations parameter filters the log entries by operation. » String[],
+      # valeurs séparées par des virgules. La page ne dit rien de son interaction
+      # avec -SessionCommand ReturnLargeSet, hormis l'exemple 4 qui les combine.
+      operation_filter: -Operations
+      operation_filter_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+    derived_counts:
+      mail_items_accessed: [MailItemsAccessed]
+      sharepoint_onedrive:
+        - FileAccessed
+        - FileDownloaded
+        - FileUploaded
+        - FileModified
+        - FileDeleted
+        - FileSyncDownloadedFull
+        - SharingSet
+        - SharingInvitationCreated
+        - AnonymousLinkCreated
+        - AnonymousLinkUsed
+        - SecureLinkCreated
+        - CompanyLinkCreated
+      source: https://learn.microsoft.com/en-us/purview/audit-log-activities
+
+  entra_audit:
+    label: Audit Entra ID (par l'utilisateur et sur l'utilisateur)
+    endpoint: GET https://graph.microsoft.com/beta/auditLogs/directoryAudits   # seule version avec userAgent ; repli en v1.0 (collect_entra_audit)
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/directoryaudit-list?view=graph-rest-beta
+    license: none
+    license_source: unverified   # la page n'énonce aucune exigence de licence
+    scope: AuditLog.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/directoryaudit-list?view=graph-rest-1.0
+    role: Reports Reader | Security Reader | Security Administrator
+    role_source: https://learn.microsoft.com/en-us/graph/api/directoryaudit-list?view=graph-rest-1.0
+    retention_days:
+      free: 7
+      entra_p1: 30
+      entra_p2: 30
+    retention_source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention
+    # Collecte par l'identifiant objet du compte (source account_user), plus par
+    # son UPN. Page de ressource
+    # directoryAudit, citée mot pour mot le 2026-11-10 : initiatedBy « Supports
+    # $filter (eq) for user/id, user/displayName, user/userPrincipalName,
+    # app/appId, app/displayName » ; targetResources « Supports $filter (eq) for
+    # id and displayName ». La forme lambda targetResources/any(t: t/id eq …)
+    # n'y est pas écrite en exemple. Relevé du 2026-11-18 : la forme
+    # targetResources/any(t: t/userPrincipalName eq …), employée avant le passage à
+    # l'identifiant, a été acceptée et juste dans les dossiers réels d'octobre (46
+    # événements sur 46) ; la forme t/id n'a été vue dans aucun.
+    filter_syntax_status: unverified
+    filter_syntax_source: https://learn.microsoft.com/en-us/graph/api/resources/directoryaudit?view=graph-rest-1.0
+    fallback: null
+
+  account_user:
+    label: Compte Entra
+    endpoint: GET https://graph.microsoft.com/v1.0/users/{upn}?$select=id,userPrincipalName,assignedLicenses,assignedPlans,onPremisesSyncEnabled
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/user-get?view=graph-rest-1.0
+    license: none
+    license_source: unverified   # la page n'énonce aucune exigence de licence
+    # user-get : permission la moins élevée User.Read ; Directory.Read.All, déjà
+    # demandée pour les rôles, figure parmi les permissions acceptées.
+    scope: Directory.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/user-get?view=graph-rest-1.0
+    role: unverified
+    role_source: https://learn.microsoft.com/en-us/graph/api/user-get?view=graph-rest-1.0
+    # assignedPlans et onPremisesSyncEnabled : « Requires $select to retrieve ».
+    # assignedPlan.service : « for example, exchange » (valeur donnée en exemple
+    # seulement : À vérifier) ; capabilityStatus : « Enabled, Warning, Suspended,
+    # Deleted, LockedOut » (Warning : « Available for normal use and assignment
+    # but is in a grace period »).
+    # Pages citées mot pour mot le
+    # 2026-11-10 : assignedLicenses, « including
+    # inherited (group-based) licenses […] Requires $select to retrieve » ;
+    # assignedLicense.skuId « Corresponds to the skuId from subscribedSkus » ;
+    # disabledPlans, « IDs are available in servicePlans > servicePlanId in the
+    # tenant's subscribedSkus ». Affichées dans la vue Extraction ; elles ne
+    # changent aucun statut (no_mailbox reste décidé sur assignedPlans).
+    fields_source:
+      - https://learn.microsoft.com/en-us/graph/api/resources/user?view=graph-rest-1.0
+      - https://learn.microsoft.com/en-us/graph/api/resources/assignedplan?view=graph-rest-1.0
+      - https://learn.microsoft.com/en-us/graph/api/resources/assignedlicense?view=graph-rest-1.0
+    exchange_service: exchange
+    exchange_service_status: unverified
+    # capabilityStatus : cinq valeurs documentées, chaîne et non énumération (page
+    # assignedPlan) : Enabled, Warning, Suspended, Deleted, LockedOut. Seules Enabled
+    # et Warning donnent une boîte utilisable.
+    active_statuses: [Enabled, Warning]
+    # Plans de service « exchange » qui ne donnent pas de boîte : non comptés par la règle des plans. Exemple de la page organization-get cité par le
+    # rapport « Réponses Microsoft Graph lues par M365 Investigator » ; identifiants complets relus
+    # le 2026-11-18 dans la table des plans (mise à jour du 19 août 2026). Un plan exchange absent
+    # de cette liste compte toujours comme une boîte.
+    plans_without_mailbox:
+      - id: 113feb6c-3fe4-4440-bddc-54d774bf0318
+        name: Exchange Foundation
+      - id: 199a5c09-e0ca-4e37-8f7c-b05d533e1ea2
+        name: Microsoft Bookings
+      - id: 33c4f319-9bdd-48d6-9c4d-410b750a4a5a
+        name: Insights by MyAnalytics   # MYANALYTICS_P2 ; EXCHANGE_ANALYTICS est un autre plan
+    plans_without_mailbox_source:
+      - https://learn.microsoft.com/en-us/graph/api/organization-get?view=graph-rest-1.0
+      - https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference
+    retention_days: null         # état courant, pas un journal
+    fallback: null
+
+  account_mfa:
+    label: Méthodes d'authentification du compte
+    endpoint: GET https://graph.microsoft.com/v1.0/users/{upn}/authentication/methods
+    # « List your own or another user's authentication methods. »
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/authentication-list-methods?view=graph-rest-1.0
+    license: none
+    license_source: unverified   # la page n'énonce aucune exigence de licence
+    scope: UserAuthenticationMethod.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/authentication-list-methods?view=graph-rest-1.0
+    role: Global Reader | Authentication Administrator | Privileged Authentication Administrator
+    role_source: https://learn.microsoft.com/en-us/graph/api/authentication-list-methods?view=graph-rest-1.0
+    # createdDateTime : présent sur microsoftAuthenticator (null sans connexion sans
+    # mot de passe), fido2, windowsHelloForBusiness, temporaryAccessPass,
+    # platformCredential ; « not populated » sur password ; absent de phone, email,
+    # softwareOath. Une date absente reste absente.
+    created_source: https://learn.microsoft.com/en-us/graph/api/resources/authenticationmethod?view=graph-rest-1.0
+    retention_days: null         # état courant, pas un journal
+    fallback: null
+    # Mots de passe d'application : aucun type « app password » dans la liste des
+    # méthodes de Graph v1.0, donc aucune lecture déléguée établie : pas de source.
+    app_passwords_source: https://learn.microsoft.com/en-us/graph/api/resources/authenticationmethods-overview?view=graph-rest-1.0
+
+  account_devices:
+    label: Appareils enregistrés et possédés
+    endpoint: GET https://graph.microsoft.com/v1.0/users/{upn}/registeredDevices, /ownedDevices
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/user-list-registereddevices?view=graph-rest-1.0
+    license: none
+    license_source: unverified
+    scope: Directory.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/user-list-owneddevices?view=graph-rest-1.0
+    role: unverified             # aucune des deux pages n'énonce de rôle
+    role_source: https://learn.microsoft.com/en-us/graph/api/user-list-registereddevices?view=graph-rest-1.0
+    retention_days: null
+    fallback: null
+
+  account_oauth:
+    label: Consentements et attributions de rôles d'application
+    endpoint: GET https://graph.microsoft.com/v1.0/users/{upn}/oauth2PermissionGrants, /appRoleAssignments
+    # « Querying the delegated permission grants for a user will only return
+    # delegated permissions grants that are specifically for the given user. »
+    # appRoleAssignments renvoie aussi celles des groupes dont il est membre direct.
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/user-list-oauth2permissiongrants?view=graph-rest-1.0
+    license: none
+    license_source: unverified
+    scope: Directory.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/user-list-approleassignments?view=graph-rest-1.0
+    role: Global Reader | Directory Readers
+    role_source: https://learn.microsoft.com/en-us/graph/api/user-list-oauth2permissiongrants?view=graph-rest-1.0
+    # oauth2PermissionGrant n'a aucune date de création ; appRoleAssignment a createdDateTime.
+    fields_source: https://learn.microsoft.com/en-us/graph/api/resources/approleassignment?view=graph-rest-1.0
+    # Fiche du service principal, lue une fois par identifiant : client d'un
+    # consentement (nom, éditeur, tenant propriétaire) ou ressource d'une
+    # attribution (appRoles). Amendements, pages lues le 2026-10-28.
+    # « GET /servicePrincipals/{id} » ; « You can address the service principal
+    # using either its id or appId. »
+    service_principal_endpoint: GET https://graph.microsoft.com/v1.0/servicePrincipals/{id}?$select=id,appId,displayName,appRoles,appOwnerOrganizationId,verifiedPublisher
+    service_principal_source: https://learn.microsoft.com/en-us/graph/api/serviceprincipal-get?view=graph-rest-1.0
+    # clientId : « The object id (not appId) of the client service principal for
+    # the application that's authorized to act on behalf of a signed-in user ».
+    client_id_source: https://learn.microsoft.com/en-us/graph/api/resources/oauth2permissiongrant?view=graph-rest-1.0
+    # appOwnerOrganizationId : « Contains the tenant ID where the application is
+    # registered. This is applicable only to service principals backed by
+    # applications. » verifiedPublisher : « Specifies the verified publisher of
+    # the application that's linked to this service principal. » ; ses champs
+    # displayName et verifiedPublisherId sont ceux du compte Partner Center.
+    fields_publisher_source:
+      - https://learn.microsoft.com/en-us/graph/api/resources/serviceprincipal?view=graph-rest-1.0
+      - https://learn.microsoft.com/en-us/graph/api/resources/verifiedpublisher?view=graph-rest-1.0
+    # Aucune page ne dit à quoi ressemble verifiedPublisher pour une application
+    # non vérifiée : on lit « non vérifiée » quand verifiedPublisherId est vide
+    # ou verifiedPublisher null, « non disponible » quand le champ manque.
+    unverified_publisher_shape: unverified
+    retention_days: null
+    fallback: null
+
+  # Applications du compte, lues avec l'état du compte.
+  account_apps:
+    label: Applications du compte
+    # « You can address the service principal using either its id or appId. »
+    endpoint: GET https://graph.microsoft.com/v1.0/servicePrincipals(appId='{appId}'), /oauth2PermissionGrants, /appRoleAssignments
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/serviceprincipal-get?view=graph-rest-1.0
+    # accountEnabled et disabledByMicrosoftStatus : propriétés de servicePrincipal. Microsoft y écrit « NotDisabled », ou la raison.
+    fields_source: https://learn.microsoft.com/en-us/graph/api/resources/serviceprincipal?view=graph-rest-1.0
+    # Journal de chaque application : /auditLogs/directoryAudits filtré par sa cible, puis, pour tout le tenant, les octrois et les retraits de
+    # permissions, qui visent l'API et non l'application (enregistrements réels, relevé du 2026-12-25). Les autres employés sont triés avant écriture.
+    journal_filter: "targetResources/any(t: t/id eq '{id}')"
+    journal_filter_status: unverified
+    journal_filter_source: https://learn.microsoft.com/en-us/graph/api/directoryaudit-list?view=graph-rest-1.0
+    license: none
+    license_source: unverified
+    scope: Directory.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/serviceprincipal-list-oauth2permissiongrants?view=graph-rest-1.0
+    role: Global Reader | Directory Readers
+    role_source: https://learn.microsoft.com/en-us/graph/api/serviceprincipal-list-oauth2permissiongrants?view=graph-rest-1.0
+    retention_days: null
+    fallback: null
+
+  account_roles:
+    label: Rôles d'annuaire actifs du compte
+    endpoint: GET https://graph.microsoft.com/v1.0/roleManagement/directory/roleAssignments?$filter=principalId eq '{id}'
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/rbacapplication-list-roleassignments?view=graph-rest-1.0
+    license: none
+    license_source: unverified
+    scope: Directory.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/rbacapplication-list-roleassignments?view=graph-rest-1.0
+    role: Directory Readers | Global Reader | Privileged Role Administrator
+    role_source: https://learn.microsoft.com/en-us/graph/api/rbacapplication-list-roleassignments?view=graph-rest-1.0
+    # L'identifiant du compte vient de la source account_user, et le nom de
+    # chaque rôle de GET /roleManagement/directory/roleDefinitions/{id} :
+    # $expand=roleDefinition n'est pas établi par la page. Pages non relues.
+    lookups_status: unverified
+    retention_days: null
+    fallback: null
+
+  # Amendements, pages lues le 2026-10-28.
+  tenant_domains:
+    label: Domaines vérifiés du tenant
+    # « GET /organization » : « collection of organization objects in the
+    # response body. Only one object is returned in the collection. »
+    # « This method supports the $select OData query parameter ».
+    endpoint: GET https://graph.microsoft.com/v1.0/organization?$select=id,displayName,verifiedDomains
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/organization-list?view=graph-rest-1.0
+    license: none
+    license_source: unverified   # la page n'énonce aucune exigence de licence
+    scope: Directory.Read.All
+    # « Applications granted the User.Read permission are able to read only the
+    # id, displayName, and verifiedDomains properties of the organization. »
+    scope_source: https://learn.microsoft.com/en-us/graph/api/organization-list?view=graph-rest-1.0
+    # Rôles intégrés listés par la page, entre autres : User, Guest User,
+    # Restricted Guest User, Directory Readers, Global Reader.
+    role: User | Directory Readers | Global Reader
+    role_source: https://learn.microsoft.com/en-us/graph/api/organization-list?view=graph-rest-1.0
+    # id : « The tenant ID, a unique identifier representing the organization (or
+    # tenant). » verifiedDomains : « The collection of domains associated with
+    # this tenant. » verifiedDomain.name : « The domain name; for example,
+    # contoso.com. » displayName (String, lu le 2026-11-18 dans la page de la
+    # ressource organization) : « The display name for the tenant. » Il donne le
+    # nom du client masqué dans la copie LLM.
+    fields_source:
+      - https://learn.microsoft.com/en-us/graph/api/resources/organization?view=graph-rest-1.0
+      - https://learn.microsoft.com/en-us/graph/api/resources/verifieddomain?view=graph-rest-1.0
+    retention_days: null         # état courant, pas un journal
+    fallback: null
+
+  # lu en premier dans chaque tâche « mailbox ».
+  # Son type de destinataire décide du statut des autres sources de boîte en échec.
+  mailbox_recipient:
+    label: Type de destinataire
+    endpoint: Get-User -Identity <upn> (RecipientTypeDetails)
+    # La page liste les valeurs de -RecipientTypeDetails (UserMailbox, User, MailUser,
+    # RemoteUserMailbox, SharedMailbox…) sans documenter les propriétés en sortie : qu'elle
+    # porte RecipientTypeDetails n'est pas vérifié (page relue le 2026-11-18).
+    endpoint_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-user
+    fields_status: unverified
+    license: none
+    license_source: unverified
+    scope: exo_scope
+    # feature-permissions ne cite, pour les destinataires, que Organization Management et
+    # Recipient Management.
+    role: unverified
+    role_source: https://learn.microsoft.com/en-us/exchange/permissions-exo/feature-permissions
+    retention_days: null
+    fallback: null
+
+  mailbox_rules:
+    label: Règles de boîte de réception (masquées comprises)
+    endpoint: Get-InboxRule -Mailbox <upn> -IncludeHidden
+    # « The IncludeHidden switch specifies whether to include hidden Inbox rules
+    # in the results. » ; -Mailbox et -IncludeHidden : « Exchange Online ».
+    endpoint_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-inboxrule
+    license: none
+    license_source: unverified
+    scope: exo_scope
+    # « This cmdlet doesn't work for members of View-Only Organization Management
+    # role group in Exchange Online or the Global Reader role in Microsoft Entra ID. »
+    role: unverified (ni View-Only Organization Management, ni Global Reader)
+    role_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-inboxrule
+    # Les noms des propriétés de sortie (MoveToFolder, ForwardTo…) ne sont pas
+    # listés par la page : ce sont ceux des paramètres de New-InboxRule.
+    fields_status: unverified
+    retention_days: null
+    # Aucun repli par Graph (messageRules) : la page liste MailboxSettings.Read
+    # sans établir qu'une permission déléguée lit les règles d'une autre boîte.
+    fallback: null
+    fallback_source: https://learn.microsoft.com/en-us/graph/api/mailfolder-list-messagerules?view=graph-rest-1.0
+
+  mailbox_forwarding:
+    label: Transfert au niveau de la boîte
+    endpoint: Get-Mailbox -Identity <upn> (ForwardingSmtpAddress, ForwardingAddress, DeliverToMailboxAndForward)
+    endpoint_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-mailbox
+    # Champs : paramètres de Set-Mailbox du même nom (« DeliverToMailboxAndForward
+    # […] when a forwarding address is specified by the ForwardingAddress or
+    # ForwardingSmtpAddress parameters »).
+    fields_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-mailbox
+    license: none
+    license_source: unverified
+    scope: exo_scope
+    role: unverified
+    role_source: https://learn.microsoft.com/en-us/exchange/permissions-exo/permissions-exo
+    retention_days: null
+    fallback: null
+
+  mailbox_permissions:
+    label: Permissions sur la boîte (accès complet, envoyer en tant que, de la part de)
+    endpoint: Get-MailboxPermission, Get-RecipientPermission, Get-Mailbox (GrantSendOnBehalfTo)
+    # Get-MailboxPermission : « User », « AccessRights », « IsInherited », « Deny ».
+    endpoint_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-mailboxpermission
+    # Get-RecipientPermission : « available only in the cloud-based service » ; ses
+    # champs de sortie (Trustee, AccessRights, IsInherited) ne sont pas listés.
+    recipient_permission_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-recipientpermission
+    recipient_permission_fields_status: unverified
+    license: none
+    license_source: unverified
+    scope: exo_scope
+    role: unverified
+    role_source: https://learn.microsoft.com/en-us/exchange/permissions-exo/permissions-exo
+    retention_days: null
+    fallback: null
+
+  # réglages qui décident si les lectures du compte
+  # sont journalisées. Page relue le 2026-11-18 : AuditDisabled (« no mailbox actions are
+  # audited, even if mailbox auditing is enabled on a mailbox ») et AuditByPassEnabled
+  # (« prevent all mailbox actions by the specified users from being logged »).
+  # avec eux, l'interrupteur de l'audit unifié du tenant
+  # (UnifiedAuditLogIngestionEnabled), qui ne se lit que dans Exchange Online ; dans Security &
+  # Compliance PowerShell il vaut toujours False. Ce qu'ils permettent de conclure, licences
+  # comprises : clé logging, en fin de fichier.
+  mailbox_audit:
+    label: Audit de la boîte
+    endpoint: Get-Mailbox -Identity <upn> (AuditOwner, AuditDelegate, DefaultAuditSet, AuditEnabled), Get-OrganizationConfig (AuditDisabled), Get-MailboxAuditBypassAssociation -Identity <upn> (AuditByPassEnabled), Get-AdminAuditLogConfig (UnifiedAuditLogIngestionEnabled)
+    endpoint_source: https://learn.microsoft.com/en-us/purview/audit-mailboxes
+    license: none
+    license_source: unverified
+    scope: exo_scope
+    role: unverified
+    role_source: https://learn.microsoft.com/en-us/exchange/permissions-exo/feature-permissions
+    retention_days: null
+    fallback: null
+
+  ual_persistence:
+    label: UAL — persistance et administration (toute la période)
+    endpoint: POST https://graph.microsoft.com/v1.0/security/auditLog/queries
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    license: audit_standard
+    license_source: https://learn.microsoft.com/en-us/purview/audit-solutions-overview
+    scope: AuditLogsQuery.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    role: View-Only Audit Logs | Audit Logs (Purview)
+    role_source: https://learn.microsoft.com/en-us/purview/audit-get-started
+    retention_as: ual            # même rétention et même repli que l'UAL
+    fallback:
+      method: Search-UnifiedAuditLog (powershell.exe 5.1, module ExchangeOnlineManagement)
+      method_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+      # Retrait de la cmdlet : plus aucun enregistrement renvoyé après cette date (Centre de messages,
+      # MC1505599 ; Microsoft Learn n'en dit rien au 2026-11-21). Après elle, le repli n'est plus tenté.
+      retired_utc: "2027-10-15T00:00:00Z"
+      retired_source: https://mc.merill.net/message/MC1505599
+    # Un nom est soit lu dans la table des opérations de l'UAL (activities), soit
+    # le nom d'une cmdlet d'administration Exchange : « For Exchange admin
+    # activity, this property identifies the name of the cmdlet that was run. »
+    # (schema). Ces derniers n'ont pas de ligne propre dans la table.
+    operations_sources:
+      activities: https://learn.microsoft.com/en-us/purview/audit-log-activities
+      schema: https://learn.microsoft.com/en-us/office/office-365-management-api/office-365-management-activity-api-schema
+    persistence_operations:
+      - {name: New-InboxRule, source: activities}
+      - {name: Set-InboxRule, source: activities}
+      - {name: UpdateInboxRules, source: activities}
+      - {name: Enable-InboxRule, source: schema}
+      - {name: Set-Mailbox, source: schema}
+      - {name: Add-MailboxPermission, source: activities}
+      - {name: Add-RecipientPermission, source: schema}
+      - {name: Add-MailboxFolderPermission, source: schema}
+      # « Added permissions to folder | AddFolderPermissions » : audit de boîte.
+      - {name: AddFolderPermissions, source: activities}
+    admin_operations:
+      - {name: New-TransportRule, source: schema}
+      - {name: Set-TransportRule, source: schema}
+      - {name: Add-RoleGroupMember, source: schema}
+      - {name: New-ManagementRoleAssignment, source: schema}
+      # Ligne lue dans un résumé de la page, pas mot pour mot.
+      - {name: SiteCollectionAdminAdded, source: activities, status: unverified}
+    # Mots de passe changés par le compte, dans la même recherche. Le point final fait partie du nom :
+    # « User administration activities ». Affichés dans « Sécurité du compte », ou « Actions admin » pour un autre utilisateur.
+    security_operations:
+      - {name: Change user password., source: activities}
+      - {name: Reset user password., source: activities}
+      - {name: Set force change user password., source: activities}
+
+  # Commandes qui coupent l'audit, et ce que d'autres ont fait au compte : recherche sur tout le tenant, sans
+  # filtre de compte, triée en mémoire avant toute écriture (tenant_search.py).
+  ual_tenant:
+    label: UAL — effacement des traces (tout le tenant, trié avant écriture)
+    endpoint: POST https://graph.microsoft.com/v1.0/security/auditLog/queries
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    license: audit_standard
+    license_source: https://learn.microsoft.com/en-us/purview/audit-solutions-overview
+    scope: AuditLogsQuery.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    role: View-Only Audit Logs | Audit Logs (Purview)
+    role_source: https://learn.microsoft.com/en-us/purview/audit-get-started
+    retention_as: ual            # même repli ; sa conservation suit l'auteur de chaque commande (collect._tenant_retention)
+    fallback:
+      method: Search-UnifiedAuditLog (powershell.exe 5.1, module ExchangeOnlineManagement)
+      method_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+      retired_utc: "2027-10-15T00:00:00Z"   # même retrait que celui de la persistance
+      retired_source: https://mc.merill.net/message/MC1505599
+    operations_sources:
+      turn_on_off: https://learn.microsoft.com/en-us/purview/audit-log-enable-disable
+      activities: https://learn.microsoft.com/en-us/purview/audit-log-activities
+      # « For Exchange admin activity, this property identifies the name of the cmdlet that was run. »
+      schema: https://learn.microsoft.com/en-us/office/office-365-management-api/office-365-management-activity-api-schema
+      invictus: https://github.com/invictus-ir/o365_dataset
+      splunk: https://github.com/splunk/attack_data
+      elastic: https://github.com/elastic/detection-rules/issues/1701
+      redmond: https://practical365.com/disable-azure-ad-accounts-teams/
+      rules: https://learn.microsoft.com/en-us/purview/audit-log-identify-mailbox-rules
+    # status unverified : jamais vu, ni documenté sous ce nom ; gardé, le demander ne coûte rien. about : ce que la commande vise. tenant : gardée quelle que soit la cible ; mailbox, rule, account : gardée sur le compte.
+    # Un nom faux ferait manquer l'événement sans que rien ne le signale : Entra écrit certains noms avec ou sans point final selon les
+    # sources, d'où les deux formes.
+    operations:
+      - {name: Set-AdminAuditLogConfig, about: tenant, source: turn_on_off}
+      - {name: Set-OrganizationConfig, about: tenant, source: schema, status: unverified}
+      - {name: Set-MailboxAuditBypassAssociation, about: mailbox, source: elastic}
+      - {name: Set-Mailbox, about: mailbox, source: invictus}
+      - {name: New-UnifiedAuditLogRetentionPolicy, about: tenant, source: schema, status: unverified}
+      - {name: Set-UnifiedAuditLogRetentionPolicy, about: tenant, source: schema, status: unverified}
+      - {name: Remove-UnifiedAuditLogRetentionPolicy, about: tenant, source: schema, status: unverified}
+      - {name: Remove-InboxRule, about: rule, source: rules}
+      - {name: Change user password., about: account, source: activities}
+      - {name: Reset user password., about: account, source: activities}
+      - {name: Set force change user password., about: account, source: activities}
+      - {name: Disable account., about: account, source: redmond}
+      - {name: Disable account, about: account, status: unverified}
+      - {name: Enable account., about: account, status: unverified}
+      - {name: Enable account, about: account, status: unverified}
+      - {name: Update StsRefreshTokenValidFrom Timestamp., about: account, source: invictus}
+      - {name: Update StsRefreshTokenValidFrom Timestamp, about: account, status: unverified}
+      # Appareil du compte : écrit par un service de Microsoft, une recherche filtrée
+      # sur le compte ne le rend pas. « Add device. » n'est pas demandé : il ne nomme pas d'utilisateur.
+      - {name: Add registered owner to device., about: account, source: invictus}
+      - {name: Add registered users to device., about: account, source: invictus}
+      - {name: Remove registered owner from device., about: account, status: unverified}
+      - {name: Remove registered users from device., about: account, status: unverified}
+
+  entry_ual:
+    label: UAL — mails lus avant l'ancre (point d'entrée)
+    endpoint: POST https://graph.microsoft.com/v1.0/security/auditLog/queries
+    endpoint_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    # « The MailItemsAccessed action is part of Audit (Standard) functionality. […]
+    # enabled by default for users that are assigned an Office 365 E3/E5 or
+    # Microsoft 365 E3/E5 license. » Rien n'est dit des autres licences. La description
+    # de service Purview inclut Audit (Standard) dans Microsoft 365 Business
+    # Basic/Standard/Premium : Business Premium est déduit, pas écrit.
+    license: audit_standard
+    license_source: https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts
+    license_other_than_e3_e5: unverified
+    license_other_than_e3_e5_source: https://learn.microsoft.com/en-us/office365/servicedescriptions/microsoft-365-service-descriptions/microsoft-365-tenantlevel-services-licensing-guidance/microsoft-purview-service-description
+    scope: AuditLogsQuery.Read.All
+    scope_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    role: View-Only Audit Logs | Audit Logs (Purview)
+    role_source: https://learn.microsoft.com/en-us/purview/audit-get-started
+    retention_as: ual            # même rétention et même repli que l'UAL
+    # UserAccepted : « Accept a new message from a person who never established contact with »,
+    # tracé au nom du compte (rubrique teams).
+    operations: [MailItemsAccessed, UserAccepted]
+    fallback:
+      method: Search-UnifiedAuditLog -Operations MailItemsAccessed,UserAccepted (powershell.exe 5.1, module ExchangeOnlineManagement)
+      method_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+      # Retrait de la cmdlet : plus aucun enregistrement renvoyé après cette date (Centre de messages,
+      # MC1505599 ; Microsoft Learn n'en dit rien au 2026-11-21). Après elle, le repli n'est plus tenté.
+      retired_utc: "2027-10-15T00:00:00Z"
+      retired_source: https://mc.merill.net/message/MC1505599
+    # « The access type is recorded in the OperationProperties field of the audit
+    # record. » Les commandes de recherche de la même page filtrent pourtant
+    # AuditData sur "MailAccessType","Value":"Sync" : les deux emplacements sont lus.
+    access_type_field: MailAccessType
+    access_type_locations: [OperationProperties, AuditData]
+    access_type_location_status: unverified
+    access_types: [Bind, Sync]
+    # « For bind access, the InternetMessageId of individual messages is recorded
+    # in the audit record. » ; « All bind operations that occur within a 2-minute
+    # interval are aggregated in a single audit record in the Folders field
+    # within the AuditData property. »
+    message_id_field: InternetMessageId
+    folders_field: Folders
+    # Nom de la liste des messages d'un dossier : absent de la page.
+    folder_items_field: FolderItems
+    folder_items_status: unverified
+    # « ParentFolder | The full folder path of the mail item that was accessed. »
+    parent_folder_field: ParentFolder
+    # Sync : « the system generates an audit event for the mail folder containing
+    # items that were synced » ; « only recorded when a mailbox is accessed by a
+    # desktop version of the Outlook client for Windows or Mac. »
+    # Objet et expéditeur : la page ne dit pas qu'ils figurent dans l'enregistrement. L'objet est observé
+    # sur 10 865 messages sur 10 867 des dossiers locaux (2026-12-22), tous dans des Bind ; sa présence
+    # dans un accès sans type n'est pas vérifiée.
+    subject_field: Subject
+    subject_in_record: observed
+    fields_source: https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts
+
+  message_trace:
+    label: Message trace (point d'entrée)
+    endpoint: Get-MessageTraceV2 -MessageId | -RecipientAddress <upn> -StartDate -EndDate
+    endpoint_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-messagetracev2
+    license: none
+    license_source: unverified
+    scope: exo_scope
+    # « You can use this cmdlet to search message data for the last 90 days. »
+    # « You can only return 10 days worth of data per query. »
+    history_days: 90
+    days_per_query: 10
+    # « A valid value is from 1 to 5000. The default value is 1000. »
+    result_size: 5000
+    # « A maximum of 100 query requests are accepted within a 5 minute running window. »
+    rate_limit: 100 requêtes / 5 min
+    rate_limit_requests: 100
+    rate_limit_minutes: 5
+    # Page EAC : « ensure you're using version 3.7.0 or later of the Exchange
+    # Online PowerShell V3 module ».
+    min_module_version: 3.7.0
+    min_module_source: https://learn.microsoft.com/en-us/exchange/monitoring/trace-an-email-message/message-trace-modern-eac
+    # -MessageId : « filters the results by the Message-ID header field […] (which
+    # might include angle brackets) », type MultiValuedProperty ; plusieurs
+    # valeurs : non affirmé (seul -RecipientAddress dit « You can specify
+    # multiple values separated by commas »). Observé (relevé du 2026-11-18, dossiers
+    # réels) : un appel à 6 identifiants et un à 2 les ont tous trouvés, et aucune ligne
+    # ne porte un Message-ID non demandé : le filtre est appliqué.
+    message_id_multi: observed
+    # Identifiants par commande : choix de l'outil. La doc ne donne pas de maximum, et rien
+    # n'a été vérifié chez Microsoft au-delà de 6.
+    ids_per_query: 100
+    ids_per_query_source: unverified
+    # « Pagination isn't supported in this cmdlet. To query subsequent data, use
+    # the StartingRecipientAddress and EndDate parameters with the values from
+    # the Recipient address and Received Time properties respectively of the
+    # previous result in the next query. »
+    paging: StartingRecipientAddress + EndDate
+    # Propriétés de sortie : non listées par la page de la cmdlet. Observées (relevé du
+    # 2026-11-18, 559 lignes de trace des dossiers réels) : toutes renseignées sur les
+    # 559 lignes, sauf ToIP (6).
+    output_fields: [Received, SenderAddress, RecipientAddress, Subject, Status, MessageId, MessageTraceId, FromIP, ToIP, Size]
+    output_fields_status: observed
+    # Page EAC : « Membership in the Organization Management role group » ou
+    # « Global Administrator or Exchange Administrator roles ». Aucun rôle en
+    # lecture seule n'est nommé.
+    role: unverified (Organization Management, Exchange Administrator)
+    role_source: https://learn.microsoft.com/en-us/exchange/monitoring/trace-an-email-message/message-trace-modern-eac
+    powershell_51: unverified
+    retention_days: null
+    fallback: null
+
+# Activités de l'audit Entra (entra_audit) qui relèvent de la persistance.
+# « Add app role assignment grant to user » n'est pas dans cette référence, mais il est réel dans l'audit unifié, avec un point final
+# (dossiers locaux, jeux publiés) ; il n'est pas retenu ici.
+account_audit:
+  persistence_activities:
+    - User registered security info
+    - Admin registered security info
+    - Register device
+    - Add registered owner to device
+    - Add registered users to device
+    - Consent to application
+    - Add delegated permission grant
+  # Enregistrement d'une méthode : sert à mfa_added_during_compromise.
+  mfa_registration_activities:
+    - User registered security info
+    - Admin registered security info
+  activities_source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+
+# Sécurité du compte : ce que dit chaque activité de l'audit Entra, comparée sans la casse ni
+# le point final des opérations de l'audit unifié. Les libellés des catégories sont dans security.py.
+account_security:
+  activities_source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+  actions:
+    password_changed: [Change user password, Change password (self-service)]
+    password_reset: [Reset user password, Reset password, Reset password (by admin)]
+    password_self_service: [Reset password (self-service)]
+    password_forced: [Set force change user password]
+    self_service_blocked: [Blocked from self-service password reset]
+    unlocked: [Unlock user account (self-service)]
+    method_added:
+      - User registered security info
+      - Admin registered security info
+      - Security info saved for self-service password reset
+      - Add Passkey (device-bound)
+      - Add passwordless phone sign-in credential
+      - Add Windows Hello for Business credential
+      - Add platform credential
+    method_deleted:
+      - User deleted security info
+      - Admin deleted security info
+      - Delete Passkey (device-bound)
+      - Delete passwordless phone sign-in credential
+      - Delete Windows Hello for Business credential
+      - Delete platform credential
+    method_updated: [User updated security info, Admin updated security info]
+    method_default: [User changed default security info]
+    mfa_disabled: [Disable Strong Authentication]
+    mfa_enabled: [Enable Strong Authentication]
+    mfa_state: [Update per-user multifactor authentication state]   # le nouvel état dit laquelle des deux
+    mfa_asked_again: [Restore multifactor authentication on all remembered devices]
+    app_password_created: [Create application password for user]
+    app_password_deleted: [Delete application password for user]
+    sessions_revoked: [Update StsRefreshTokenValidFrom Timestamp]
+    device_added: [Register device]
+    device_removed: [Unregister device]
+    disabled: [Disable account]
+    enabled: [Enable account]
+    deleted: [Delete user]   # un enregistrement réel publié, aucun dans un dossier local
+    suspicious:
+      - Suspicious activity reported
+      - Fraud reported - no action taken
+      - Fraud reported - user is blocked for MFA
+  # Événements qui accompagnent une action, et ne sont une ligne que si rien ne les explique.
+  companions:
+    step: [Self-service password reset flow activity progress]
+    beginning: [User started password change, User started password reset, Admin started password reset]   # sans action, ils restent dans 4 Audit Entra
+    device_owner_added: [Add registered owner to device, Add registered users to device]
+    device_owner_removed: [Remove registered owner from device, Remove registered users from device]
+    password_profile: [Update PasswordProfile]
+    user_update: [Update user]
+  # Méthode que le nom de l'événement suffit à nommer.
+  method_names:
+    Passkey (device-bound): passkey
+    passwordless phone sign-in credential: connexion sans mot de passe par téléphone
+    Windows Hello for Business credential: Windows Hello Entreprise
+    platform credential: identifiant de plateforme
+  # Connecteur de l'Active Directory du client : application (observée dans les dossiers locaux), ou compte « Sync_… » des versions
+  # d'avant (« If the UPN is Sync_Server_id@tenant.onmicrosoft.com », page citée).
+  connector_prefixes: [ConnectSyncProvisioning_, Sync_]
+  connector_source: https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/authenticate-application-id
+
+# Propagation : opérations lues dans l'activité extraite (activity_ual).
+propagation:
+  send_operations: [Send, SendAs, SendOnBehalf]
+  sharing_operations:
+    - SharingSet
+    - SharingInvitationCreated
+    - AnonymousLinkCreated
+    - SecureLinkCreated
+    - CompanyLinkCreated
+    - AddedToSecureLink
+  # Lignes de partage lues dans un résumé de la page, pas mot pour mot.
+  sharing_status: unverified
+  # Liens envoyés par Teams (« A user sends a message containing a URL link in Teams »), tracés au nom de
+  # l'expéditeur, donc dans activity_ual.
+  teams_link_operations: [MessageCreatedHasLink, MessageEditedHasLink]
+  mail_items_accessed: MailItemsAccessed
+  # « MailboxUPN | The UPN of the mailbox where the message being read is
+  # located. » ; le schéma (lu en résumé) nomme MailboxOwnerUPN : les deux sont lus.
+  mailbox_owner_fields: [MailboxUPN, MailboxOwnerUPN]
+  mailbox_owner_source: https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts
+  operations_source: https://learn.microsoft.com/en-us/purview/audit-log-activities
+
+# Exfiltration : opérations d'activity_ual reclassées par section.
+# Liste relue le 2026-11-10 (audit-log-activities) ; forwarding est l'état de mailbox_forwarding.
+exfiltration:
+  operations_source: https://learn.microsoft.com/en-us/purview/audit-log-activities
+  sections:
+    mails_read: [MailItemsAccessed, AttachmentAccess, MessageBind]
+    mails_sent: [Send, SendAs, SendOnBehalf]
+    files: [FileAccessed, FileAccessedExtended, FileDownloaded, FilePreviewed, FileCopied, FolderCopied,
+            FileSyncDownloadedFull, FileSyncDownloadedPartial, ManagedSyncClientAllowed]
+    sharing: [SharingSet, SharingInvitationCreated, AnonymousLinkCreated, CompanyLinkCreated, SecureLinkCreated,
+              AddedToSecureLink, SharingInvitationAccepted, AccessRequestAccepted]
+    forwarding: []
+    teams: [MessagesExported, ChatRetrieved, MessageRead, MessagesListed, MessageHostedContentRead,
+            MessageHostedContentsListed, GraphMeetingRecordingContentRead, GraphMeetingTranscriptContentRead,
+            RecordingsExported, TranscriptsExported, CreatedExportJob]
+    ediscovery: [PurviewSearchExportJobSubmitted, ReviewSetExportJobSubmitted]
+    forms: [ExportForm, ViewResponses, GetSummaryLink]
+  # Recherche des fichiers partagés : objectIdFilters (chemins), période, sans filtre de compte ni
+  # d'opération ; les opérations se filtrent à la lecture (combinaison ET / OU non documentée).
+  shared_search:
+    filter_source: https://learn.microsoft.com/en-us/graph/api/security-auditcoreroot-post-auditlogqueries?view=graph-rest-1.0
+    fallback:
+      method: Search-UnifiedAuditLog -ObjectIds <chemins> (powershell.exe 5.1, module ExchangeOnlineManagement)
+      method_source: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/search-unifiedauditlog
+      # Retrait de la cmdlet : plus aucun enregistrement renvoyé après cette date (Centre de messages,
+      # MC1505599 ; Microsoft Learn n'en dit rien au 2026-11-21). Après elle, le repli n'est plus tenté.
+      retired_utc: "2027-10-15T00:00:00Z"
+      retired_source: https://mc.merill.net/message/MC1505599
+    operations: [AnonymousLinkUsed, CompanyLinkUsed, SecureLinkUsed, FileAccessed, FileAccessedExtended,
+                 FileDownloaded, FilePreviewed, FileCopied, FolderCopied, FileSyncDownloadedFull,
+                 SharingInvitationAccepted, AccessRequestAccepted, AddedToSecureLink]
+    sharing_operations: [SharingSet, SharingInvitationCreated, AnonymousLinkCreated, CompanyLinkCreated,
+                         SecureLinkCreated, AddedToSecureLink]
+
+# Géolocalisation en ligne (geo_online.py), sur action explicite de l'analyste.
+# Pages lues le 2026-10-26. Champs : chemin pointé dans la réponse JSON.
+# country : ISO 3166-1 alpha-2 ; asn : « AS<n> » après normalisation.
+# rate_limit : documentaire. Aucun espacement entre les appels : un 429 est
+# réessayé après un délai (geo_online.run).
+geo_services:
+  virustotal:
+    label: VirusTotal
+    url: https://www.virustotal.com/api/v3/ip_addresses/{ip}
+    url_source: https://docs.virustotal.com/reference/ip-info
+    # « you must include the x-apikey header with your personal API key »
+    key_header: x-apikey
+    key_source: https://docs.virustotal.com/reference/authentication
+    # IP address object : country (ISO-3166), asn (entier), as_owner.
+    country_field: data.attributes.country
+    asn_field: data.attributes.asn
+    as_name_field: data.attributes.as_owner
+    fields_source: https://docs.virustotal.com/reference/ip-object
+    # « The Public API is limited to 500 requests per day and a rate of 4 requests per minute. »
+    rate_limit: 4 / minute, 500 / jour (API publique)
+    rate_limit_source: https://docs.virustotal.com/reference/public-vs-premium-api
+    # 429 QuotaExceededError (minute, jour ou mois) ; 401 WrongCredentialsError.
+    errors_source: https://docs.virustotal.com/reference/errors
+  ipinfo:
+    label: IPinfo
+    # API Lite, l'offre gratuite d'IPinfo. Mourineez (Ipinfo.py) appelle encore
+    # ipinfo.io/{ip}/json, que les pages lues ne documentent plus.
+    url: https://api.ipinfo.io/lite/{ip}
+    url_source: https://ipinfo.io/developers/lite-api
+    # « A Bearer token in the Authorization header (Authorization: Bearer $TOKEN) »
+    key_header: Authorization
+    key_prefix: "Bearer "
+    key_source: https://ipinfo.io/developers
+    country_field: country_code
+    asn_field: asn
+    as_name_field: as_name
+    fields_source: https://ipinfo.io/developers/lite-api
+    # « The API has no daily or monthly limit and provides unlimited access. » ;
+    # 429 au-delà de la limite d'une offre payante.
+    rate_limit: aucune limite (Lite)
+    rate_limit_source: https://ipinfo.io/developers/lite-api
+  ipgeolocation:
+    label: IPGeolocation
+    # Version 3. Mourineez (Ipgeolocalitation.py) appelle encore /ipgeo (v1).
+    url: https://api.ipgeolocation.io/v3/ipgeo
+    url_source: https://ipgeolocation.io/documentation/ip-location-api.html
+    # Clé en paramètre apiKey : aucun en-tête documenté. L'URL n'est donc jamais
+    # écrite dans le cache, un log ou un message d'erreur.
+    key_param: apiKey
+    ip_param: ip
+    key_source: https://ipgeolocation.io/documentation/ip-location-api.html
+    country_field: location.country_code2
+    asn_field: asn.as_number
+    as_name_field: asn.organization
+    # « ASN (Coupled with IPGeolocation API) | Available in Free plan »
+    fields_source: https://ipgeolocation.io/pricing.html
+    # « 1000 API Credits », « Per day for life » ; « There are no rate limits » ;
+    # crédits épuisés : « 429 Too Many Requests ».
+    rate_limit: 1 000 crédits / jour (gratuit), sans limite par minute
+    rate_limit_source: https://ipgeolocation.io/pricing.html
+  abuseipdb:
+    label: AbuseIPDB
+    url: https://api.abuseipdb.com/api/v2/check
+    url_source: https://docs.abuseipdb.com/#check-endpoint
+    ip_param: ipAddress
+    # « we accept your key as either a query parameter/form parameter or header,
+    # the header form is recommended »
+    key_header: Key
+    key_source: https://docs.abuseipdb.com/#check-endpoint
+    country_field: data.countryCode
+    # Aucun ASN dans la réponse de CHECK (isp et domain seulement) : AbuseIPDB
+    # ne vote pas pour l'ASN.
+    asn_field: null
+    as_name_field: null
+    fields_source: https://docs.abuseipdb.com/#check-endpoint
+    # check : 1 000 / jour (Standard) ; « Upon reaching your daily limit, you
+    # will receive a HTTP 429 Too Many Requests status. »
+    rate_limit: 1 000 / jour (offre gratuite)
+    rate_limit_source: https://docs.abuseipdb.com/#api-daily-rate-limits
+
+# Recherche de fuites (leaks.py), sur action explicite et confirmée de l'analyste.
+# Pages lues le 2026-10-29.
+leak_services:
+  hibp:
+    label: Have I Been Pwned
+    # « GET /breachedAccount/{email address} » ; « The email address should always
+    # be URL encoded. » ; « ?truncateResponse=false | Returns the full breach model. »
+    url: https://haveibeenpwned.com/api/v3/breachedAccount/{account}
+    params: {truncateResponse: "false"}
+    url_source: https://haveibeenpwned.com/API/v3
+    # « The key is then passed in a "hibp-api-key" header » ; « HIBP API keys must
+    # be 32-character hexadecimal strings. »
+    key_header: hibp-api-key
+    # « Each request to the API must be accompanied by a user agent request
+    # header. […] A missing user agent will result in an HTTP 403 response. »
+    user_agent: m365-investigator
+    # « 404 | Not found - the email address could not be found and has therefore
+    # not been pwned » : ce n'est pas une erreur.
+    not_found_means: aucune fuite connue
+    # « an accompanying "retry-after" response header expressing the number of
+    # seconds remaining » (429).
+    retry_header: retry-after
+    # Core 1 : 10 requêtes par minute (page Subscription).
+    rate_limit: "selon l'abonnement (Core 1 : 10 / minute)"
+    rate_limit_source: https://haveibeenpwned.com/Subscription
+    # « Checking individual email addresses for your own users or customers is
+    # permitted on any plan with email search. »
+    use_source: https://haveibeenpwned.com/Subscription
+    # « Clear and visible attribution with a link to haveibeenpwned.com should be
+    # present anywhere data from the service is used »
+    attribution: "Source : Have I Been Pwned (haveibeenpwned.com)"
+    attribution_url: https://haveibeenpwned.com/
+    fields: [Name, Title, Domain, BreachDate, AddedDate, PwnCount, DataClasses, IsVerified]
+
+# Liens vers les pages d'accueil des sites de fuites, sans appel ni URL pré-remplie
+# (aucun format vérifié).
+leak_links:
+  - {label: Have I Been Pwned, url: "https://haveibeenpwned.com/"}
+  - {label: Intelligence X, url: "https://intelx.io/"}
+  - {label: DeHashed, url: "https://dehashed.com/"}
+  - {label: LeakCheck, url: "https://leakcheck.io/"}
+
+# Constat des créations dans le tenant après une connexion interactive (collect.py).
+# Activités du journal d'audit Entra produites par le consentement d'une application.
+tenant_changes:
+  endpoint: GET https://graph.microsoft.com/v1.0/auditLogs/directoryAudits
+  activities:
+    - Add service principal
+    - Consent to application
+    - Add delegated permission grant
+    # Une autorisation existante mise à jour donne Remove puis Add (observé, tenant réel, 2026-10-29).
+    # Ligne « ApplicationManagement | Remove delegated permission grant », section Core Directory,
+    # relue mot pour mot le 2026-10-30.
+    - Remove delegated permission grant
+  activities_source: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+  # Mention portée par chaque élément d'une activité ; l'outil ne révoque jamais rien.
+  notes:
+    Remove delegated permission grant: mise à jour d'une autorisation existante
+
+# Parseurs des opérations UAL (activity_parsers.py).
+# Chaque opération et chacun de ses champs citent leur source : une page (clé de pages) et sa
+# section, relues mot pour mot le 2026-10-30, ou « observed » (observé, tenant réel, 2026-10-29,
+# noms de champs seulement). status: unverified : vu seulement en résumé, ou nulle part ; repris
+# dans « À vérifier » de implementation-notes.md. Les libellés français sont dans activity_parsers.py.
+ual_parsers:
+  pages:
+    schema: https://learn.microsoft.com/en-us/office/office-365-management-api/office-365-management-activity-api-schema
+    activities: https://learn.microsoft.com/en-us/purview/audit-log-activities
+    mailitemsaccessed: https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts
+    audit_mailboxes: https://learn.microsoft.com/en-us/purview/audit-mailboxes
+    entra_activities: https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+    new_inboxrule: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-inboxrule
+    set_inboxrule: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-inboxrule
+    set_mailbox: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-mailbox
+    add_mailboxpermission: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/add-mailboxpermission
+    add_recipientpermission: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/add-recipientpermission
+    add_mailboxfolderpermission: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/add-mailboxfolderpermission
+    observed: observé, tenant réel, 2026-10-29
+    # champ ou valeur vus seulement dans une publication
+    # tierce (URL dans l'entrée) ; observed reste réservé aux données réelles de l'utilisateur.
+    publication: publication tierce, non documenté par Microsoft (URL dans l'entrée)
+  # Champs lus pour toute opération (lignes communes, opération hors inventaire).
+  common:
+    - {field: Workload, source: schema, section: Common schema}
+    - {field: ResultStatus, source: schema, section: Common schema}
+    - {field: ObjectId, source: schema, section: Common schema}
+    - {field: UserId, source: schema, section: Common schema}
+    - {field: ClientInfoString, source: schema, section: Exchange Mailbox schema}
+    - {field: UserAgent, source: schema, section: SharePoint Base schema}
+    - {field: OperationProperties, source: schema, section: Exchange Mailbox schema}
+  # Lignes communes des opérations de boîte.
+  mailbox:
+    - {field: MailboxOwnerUPN, source: schema, section: Exchange Mailbox schema}
+    - {field: LogonType, source: schema, section: "Exchange Mailbox schema ; Enum: LogonType"}
+    # Le schéma ne le décrit que pour l'administration Exchange ; vu dans un MailItemsAccessed réel.
+    - {field: ExternalAccess, source: observed}
+  families:
+    logon:
+      operations:
+        - {name: UserLoggedIn, source: observed}
+        - {name: UserLoginFailed, source: observed}
+      fields:
+        - {field: ExtendedProperties.ResultStatusDetail, source: observed}
+        # Le schéma (STS Logon) dit ErrorCode ; le tenant réel écrit ErrorNumber.
+        - {field: ErrorNumber, source: observed}
+        - {field: LogonError, source: schema, section: Azure Active Directory Secure Token Service (STS) Logon schema}
+        - {field: ApplicationId, source: schema, section: Azure Active Directory Secure Token Service (STS) Logon schema}
+        - {field: ExtendedProperties, source: schema, section: Azure Active Directory Base schema}
+        - {field: ExtendedProperties.UserAuthenticationMethod, source: observed}
+        - {field: ExtendedProperties.RequestType, source: observed}
+        - {field: ExtendedProperties.KeepMeSignedIn, source: observed}
+        - {field: ExtendedProperties.UserAgent, source: observed}
+        # La description de DeviceProperties cite « OS, Browser, IsCompliant, IsCompliantAndManaged ».
+        - {field: DeviceProperties.OS, source: schema, section: Azure Active Directory Secure Token Service (STS) Logon schema}
+        - {field: DeviceProperties.BrowserType, source: observed}
+        - {field: DeviceProperties.IsCompliant, source: schema, section: Azure Active Directory Secure Token Service (STS) Logon schema}
+        - {field: DeviceProperties.IsCompliantAndManaged, source: schema, section: Azure Active Directory Secure Token Service (STS) Logon schema}
+    mail_items_accessed:
+      operations:
+        - {name: MailItemsAccessed, source: activities, section: Exchange mailbox activities}
+      fields:
+        # « The access type is recorded in the OperationProperties field of the audit record. »
+        - {field: OperationProperties.MailAccessType, source: mailitemsaccessed, section: The MailItemsAccessed mailbox-auditing action}
+        - {field: OperationCount, source: schema, section: ExchangeAggregatedMailboxAuditRecord schema}
+        - {field: Folders, source: schema, section: ExchangeMailboxAuditGroupRecord schema}
+        - {field: Folders.Path, source: schema, section: ExchangeFolder complex type}
+        # FolderItems est absent de la doc ; chaque message y est « identified by its InternetMessageId ».
+        - {field: Folders.FolderItems, source: observed}
+        - {field: Folders.FolderItems.InternetMessageId, source: mailitemsaccessed, section: Bind}
+        - {field: Folders.FolderItems.Subject, source: observed}
+        - {field: Folders.FolderItems.CreationTime, source: observed}
+        # Dossier d'un Sync : Path s'il est renseigné, sinon Name ;
+        # Path vaut « Not Available » pour un Sync selon ces deux publications, lu comme une absence.
+        - {field: Item.ParentFolder.Name, source: publication, url: [https://blog.nviso.eu/2025/10/02/what-did-the-attacker-read-mailitemaccessed-tells-you/, https://www.levelblue.com/blogs/spiderlabs-blog/microsoft-365-identifying-mailbox-access]}
+        - {field: Item.ParentFolder.Path, source: publication, url: [https://blog.nviso.eu/2025/10/02/what-did-the-attacker-read-mailitemaccessed-tells-you/, https://www.levelblue.com/blogs/spiderlabs-blog/microsoft-365-identifying-mailbox-access]}
+    send:
+      operations:
+        - {name: Send, source: activities, section: Exchange mailbox activities}
+        - {name: SendAs, source: activities, section: Exchange mailbox activities}
+        - {name: SendOnBehalf, source: activities, section: Exchange mailbox activities}
+      fields:
+        - {field: Item, source: schema, section: ExchangeMailboxAuditRecord schema}
+        - {field: Item.Subject, source: schema, section: ExchangeItem complex type}
+        - {field: Item.InternetMessageId, source: schema, section: ExchangeItem complex type}
+        - {field: Item.ParentFolder.Path, source: schema, section: ExchangeItem complex type ; ExchangeFolder complex type}
+        - {field: Item.Attachments, source: schema, section: ExchangeItem complex type}
+        # Présents dans les 11 120 Send des dossiers réels (relevé du 2026-12-27), un destinataire chacun ; un mail à plusieurs n'a jamais été vu.
+        # Le schéma (Exchange Mailbox schema) les nomme recipientList et recipientCount, à la racine : absents de ces mêmes Send.
+        - {field: Item.Recipients.Address, source: observed}
+        - {field: Item.Recipients.Name, source: observed}
+        - {field: Item.RecipientsCount, source: observed}
+    delete_or_move:
+      operations:
+        - {name: HardDelete, source: activities, section: Exchange mailbox activities}
+        - {name: SoftDelete, source: activities, section: Exchange mailbox activities}
+        - {name: MoveToDeletedItems, source: activities, section: Exchange mailbox activities}
+        - {name: Move, source: activities, section: Exchange mailbox activities}
+      fields:
+        - {field: Folder.Path, source: schema, section: ExchangeMailboxAuditGroupRecord schema ; ExchangeFolder complex type}
+        - {field: DestFolder.Path, source: schema, section: ExchangeMailboxAuditGroupRecord schema}
+        - {field: CrossMailboxOperations, source: schema, section: ExchangeMailboxAuditGroupRecord schema}
+        - {field: DestMailboxOwnerUPN, source: schema, section: ExchangeMailboxAuditGroupRecord schema}
+        - {field: AffectedItems, source: schema, section: ExchangeMailboxAuditGroupRecord schema}
+        - {field: AffectedItems.Subject, source: schema, section: ExchangeItem complex type}
+        - {field: AffectedItems.InternetMessageId, source: schema, section: ExchangeItem complex type}
+        - {field: AffectedItems.ParentFolder.Path, source: schema, section: ExchangeItem complex type}
+    create_or_update:
+      operations:
+        - {name: Create, source: activities, section: Exchange mailbox activities}
+        - {name: Update, source: activities, section: Exchange mailbox activities}
+      fields:
+        - {field: Item.Subject, source: schema, section: ExchangeItem complex type}
+        - {field: Item.InternetMessageId, source: schema, section: ExchangeItem complex type}
+        - {field: Item.ParentFolder.Path, source: schema, section: ExchangeItem complex type}
+        - {field: ModifiedProperties, source: schema, section: ExchangeMailboxAuditRecord schema}
+    inbox_rule:
+      operations:
+        - {name: New-InboxRule, source: activities, section: Exchange mailbox activities}
+        - {name: Set-InboxRule, source: activities, section: Exchange mailbox activities}
+        # Absente de la table des activités : nom de cmdlet (Common schema, Operation).
+        - {name: Enable-InboxRule, source: schema, section: Common schema}
+      fields:
+        - {field: Parameters, source: schema, section: Exchange Admin schema}
+        - {field: Parameters.Name, source: new_inboxrule}
+        - {field: Parameters.Identity, source: set_inboxrule}
+        - {field: Parameters.From, source: new_inboxrule}
+        - {field: Parameters.SubjectContainsWords, source: new_inboxrule}
+        - {field: Parameters.BodyContainsWords, source: new_inboxrule}
+        - {field: Parameters.SubjectOrBodyContainsWords, source: new_inboxrule}
+        - {field: Parameters.MoveToFolder, source: new_inboxrule}
+        - {field: Parameters.DeleteMessage, source: new_inboxrule}
+        - {field: Parameters.ForwardTo, source: new_inboxrule}
+        - {field: Parameters.RedirectTo, source: new_inboxrule}
+        - {field: Parameters.ForwardAsAttachmentTo, source: new_inboxrule}
+        - {field: Parameters.MarkAsRead, source: new_inboxrule}
+        - {field: Parameters.StopProcessingRules, source: new_inboxrule}
+        - {field: Parameters.Force, source: new_inboxrule}
+    update_inbox_rules:
+      operations:
+        - {name: UpdateInboxRules, source: audit_mailboxes, section: Mailbox actions for user mailboxes and shared mailboxes}
+      fields:
+        # Aucune page Microsoft ne les nomme. Rapid7 montre un enregistrement réel (2024) ; Splunk (2024) dit
+        # qu'OperationProperties porte l'essentiel d'un UpdateInboxRules.
+        - {field: OperationProperties.RuleName, source: publication, url: [https://discuss.rapid7.com/t/building-an-effective-exception-rule-for-attacker-technique-inbox-forwarding-rule-created/40545, https://www.splunk.com/en_us/blog/security/hunting-m365-invaders-dissecting-email-collection-techniques.html]}
+        - {field: OperationProperties.RuleOperation, source: publication, url: [https://discuss.rapid7.com/t/building-an-effective-exception-rule-for-attacker-technique-inbox-forwarding-rule-created/40545, https://www.splunk.com/en_us/blog/security/hunting-m365-invaders-dissecting-email-collection-techniques.html]}
+        - {field: OperationProperties.RuleCondition, source: publication, url: [https://discuss.rapid7.com/t/building-an-effective-exception-rule-for-attacker-technique-inbox-forwarding-rule-created/40545, https://www.splunk.com/en_us/blog/security/hunting-m365-invaders-dissecting-email-collection-techniques.html]}
+        - {field: OperationProperties.RuleActions, source: publication, url: [https://discuss.rapid7.com/t/building-an-effective-exception-rule-for-attacker-technique-inbox-forwarding-rule-created/40545, https://www.splunk.com/en_us/blog/security/hunting-m365-invaders-dissecting-email-collection-techniques.html]}
+        # Transfert lu par external_forwarding : RuleActions est une
+        # chaîne JSON ; « Forward » est le seul ActionType vu (un seul enregistrement publié, Rapid7 2024).
+        - {field: OperationProperties.RuleActions.ActionType, source: publication, url: https://discuss.rapid7.com/t/building-an-effective-exception-rule-for-attacker-technique-inbox-forwarding-rule-created/40545}
+        # Seconde forme, un enregistrement réel du 27/03/2024. ServerRule est un texte
+        # JSON : mots cherchés sous Condition, destinataires sous Actions[].Recipients[].Values[] (PropType 31 : texte, 258 : binaire).
+        - {field: OperationProperties.Name, source: publication, url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1114.003/o365_email_forwarding_rule_created}
+        - {field: OperationProperties.Conditions, source: publication, url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1114.003/o365_email_forwarding_rule_created}
+        - {field: OperationProperties.Actions, source: publication, url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1114.003/o365_email_forwarding_rule_created}
+        - {field: OperationProperties.ServerRule, source: publication, url: https://github.com/splunk/attack_data/tree/master/datasets/attack_techniques/T1114.003/o365_email_forwarding_rule_created}
+    set_mailbox:
+      operations:
+        - {name: Set-Mailbox, source: schema, section: Common schema}
+      fields:
+        - {field: ModifiedObjectResolvedName, source: schema, section: Exchange Admin schema}
+        - {field: Parameters.ForwardingSmtpAddress, source: set_mailbox}
+        - {field: Parameters.ForwardingAddress, source: set_mailbox}
+        - {field: Parameters.DeliverToMailboxAndForward, source: set_mailbox}
+    mailbox_permission:
+      operations:
+        - {name: Add-MailboxPermission, source: schema, section: Common schema}
+        - {name: Add-RecipientPermission, source: schema, section: Common schema}
+      fields:
+        - {field: Parameters.Identity, source: add_mailboxpermission}
+        - {field: Parameters.User, source: add_mailboxpermission}
+        - {field: Parameters.AccessRights, source: add_mailboxpermission}
+        - {field: Parameters.Trustee, source: add_recipientpermission}
+    folder_permission_cmdlet:
+      operations:
+        - {name: Add-MailboxFolderPermission, source: schema, section: Common schema}
+      fields:
+        - {field: Parameters.Identity, source: add_mailboxfolderpermission}
+        - {field: Parameters.User, source: add_mailboxfolderpermission}
+        - {field: Parameters.AccessRights, source: add_mailboxfolderpermission}
+    add_folder_permissions:
+      operations:
+        - {name: AddFolderPermissions, source: activities, section: Exchange mailbox activities}
+      fields:
+        - {field: Item.ParentFolder.Path, source: schema, section: ExchangeItem complex type}
+        - {field: Folder.Path, source: schema, section: ExchangeMailboxAuditGroupRecord schema}
+        # Documentés sous Item.ParentFolder (ExchangeFolder complex type, type d'Item.ParentFolder) :
+        # « MemberUpn | Edm.String | No | Member user principal name », « MemberRights | Edm.String | No |
+        # Access Rights on the folder ». Lus aussi sous Folder et à la racine, emplacements jamais vus.
+        - {field: Item.ParentFolder.MemberUpn, source: schema, section: ExchangeFolder complex type}
+        - {field: Item.ParentFolder.MemberRights, source: schema, section: ExchangeFolder complex type}
+    admin_cmdlet:
+      operations:
+        - {name: New-TransportRule, source: schema, section: Common schema}
+        - {name: Set-TransportRule, source: schema, section: Common schema}
+        - {name: Add-RoleGroupMember, source: schema, section: Common schema}
+        - {name: New-ManagementRoleAssignment, source: schema, section: Common schema}
+      fields:
+        - {field: ModifiedObjectResolvedName, source: schema, section: Exchange Admin schema}
+        - {field: Parameters, source: schema, section: Exchange Admin schema}
+        - {field: ExternalAccess, source: schema, section: Exchange Admin schema}
+    add_member_to_role:
+      operations:
+        - {name: Add member to role, source: entra_activities, status: unverified}
+        # audit-log-activities : « Some operation names listed in the Operation column […] contain a period
+        # ( . ) » ; vue avec le point dans une publication (fiche Splunk).
+        - {name: Add member to role., source: activities, section: "Some operation names (…) contain a period", publication: https://research.splunk.com/sources/8b949f7c-4b5d-404f-9694-d7403c4ec096/}
+      fields:
+        - {field: ModifiedProperties, source: schema, section: Azure Active Directory Base schema}
+        # Valeur variable selon les publications : « Company Administrator » ou « Global Administrator ».
+        - {field: ModifiedProperties.Role.DisplayName, source: publication, url: [https://research.splunk.com/cloud/db435700-4ddc-4c23-892e-49e7525d7d39/, https://www.elastic.co/guide/en/security/8.19/m365-identity-global-administrator-role-assigned.html]}
+    consent:
+      operations:
+        - {name: Consent to application, source: entra_activities, section: Core Directory}
+        # Relevé du 2026-11-18 sur les dossiers réels : un « Consent to application. » (avec le point), ses
+        # ModifiedProperties portent les trois champs ci-dessous (booléens en chaîne « False »).
+        - {name: Consent to application., source: observed}
+      fields:
+        - {field: ModifiedProperties.ConsentContext.IsAdminConsent, source: observed}
+        - {field: ModifiedProperties.ConsentContext.OnBehalfOfAll, source: observed}
+        - {field: ModifiedProperties.ConsentAction.Permissions, source: observed}
+    file:
+      operations:
+        - {name: FileAccessed, source: activities, section: File and page activities}
+        - {name: FileDownloaded, source: activities, section: File and page activities}
+        - {name: FileUploaded, source: activities, section: File and page activities}
+        - {name: FileModified, source: activities, section: File and page activities}
+        - {name: FilePreviewed, source: activities, section: File and page activities}
+        - {name: FileDeleted, source: activities, section: File and page activities}
+      fields:
+        - {field: SourceFileName, source: schema, section: SharePoint file operations}
+        - {field: SourceRelativeUrl, source: schema, section: SharePoint file operations}
+        - {field: SiteUrl, source: schema, section: SharePoint file operations}
+        - {field: ApplicationDisplayName, source: schema, section: SharePoint Base schema}
+        - {field: UserAgent, source: schema, section: SharePoint Base schema}
+    sharing:
+      operations:
+        - {name: SharingSet, source: activities, section: Sharing and access request activities}
+        - {name: SharingInvitationCreated, source: activities, section: Sharing and access request activities}
+        - {name: AnonymousLinkCreated, source: activities, section: Sharing and access request activities}
+        - {name: SecureLinkCreated, source: activities, section: Sharing and access request activities}
+        - {name: CompanyLinkCreated, source: activities, section: Sharing and access request activities}
+        - {name: AddedToSecureLink, source: activities, section: Sharing and access request activities}
+        - {name: SiteCollectionAdminAdded, source: activities, section: Site permissions activities}
+      fields:
+        - {field: SourceFileName, source: schema, section: SharePoint file operations}
+        - {field: SiteUrl, source: schema, section: SharePoint file operations}
+        - {field: TargetUserOrGroupName, source: schema, section: SharePoint Sharing schema}
+        - {field: TargetUserOrGroupType, source: schema, section: SharePoint Sharing schema}
+        - {field: EventData, source: schema, section: SharePoint Sharing schema}
+        - {field: UserAgent, source: schema, section: SharePoint Base schema}
+    attachment_access:
+      operations:
+        - {name: AttachmentAccess, source: activities}
+      fields:
+        # Champs vus sur un dossier réel (noms seulement, 2026-11-10).
+        - {field: Messages.Path, source: observed}
+        - {field: Messages.Id, source: observed}
+        - {field: Messages.MessageItems.Id, source: observed}
+        # « including any attachments »
+        - {field: Messages.MessageItems.SizeInBytes, source: schema}
+        - {field: OperationProperties.AttachmentAccessType, source: observed}
+    message_bind:
+      operations:
+        # « only for users without E5/A5/G5 licenses »
+        - {name: MessageBind, source: activities}
+      fields:
+        - {field: Item.Subject, status: unverified}
+        - {field: Item.InternetMessageId, status: unverified}
+        - {field: Item.ParentFolder.Path, status: unverified}
+        - {field: Item.CreationTime, status: unverified}
+    file_extended:
+      operations:
+        - {name: FileAccessedExtended, source: activities}
+      fields:
+        - {field: SourceFileName, source: schema, section: SharePoint file operations}
+        - {field: SourceRelativeUrl, source: schema, section: SharePoint file operations}
+        - {field: SiteUrl, source: schema, section: SharePoint file operations}
+    file_sync:
+      operations:
+        - {name: FileSyncDownloadedFull, source: activities}
+        # Dite « deprecated » par la page.
+        - {name: FileSyncDownloadedPartial, source: activities}
+        - {name: ManagedSyncClientAllowed, source: activities}
+      fields:
+        # « only if it's present in the request »
+        - {field: MachineDomainInfo, source: schema}
+        - {field: MachineId, source: schema}
+    file_copy:
+      operations:
+        - {name: FileCopied, source: activities}
+        - {name: FolderCopied, source: activities}
+      fields:
+        - {field: DestinationRelativeUrl, source: schema}
+        - {field: DestinationFileName, source: schema}
+    link_used:
+      operations:
+        # « The user's identity might be unknown, but you can get other details such as the user's IP address »
+        - {name: AnonymousLinkUsed, source: activities}
+        - {name: CompanyLinkUsed, source: activities}
+        - {name: SecureLinkUsed, source: activities}
+      fields:
+        - {field: ClientIP, source: schema, section: Common schema}
+        - {field: UniqueSharingId, status: unverified}
+    sharing_accepted:
+      operations:
+        - {name: SharingInvitationAccepted, source: activities}
+        - {name: AccessRequestAccepted, source: activities}
+      fields:
+        - {field: TargetUserOrGroupName, source: schema, section: SharePoint Sharing schema}
+        - {field: TargetUserOrGroupType, source: schema, section: SharePoint Sharing schema}
+        - {field: EventData, source: schema, section: SharePoint Sharing schema}
+    teams:
+      # « If the operation is performed in the Teams client, an audit record isn't logged »
+      operations:
+        - {name: MessagesExported, source: activities}
+        - {name: ChatRetrieved, source: activities}
+        - {name: MessageRead, source: activities}
+        - {name: MessagesListed, source: activities}
+        - {name: MessageHostedContentRead, source: activities}
+        - {name: MessageHostedContentsListed, source: activities}
+        - {name: GraphMeetingRecordingContentRead, source: activities}
+        - {name: GraphMeetingTranscriptContentRead, source: activities}
+        - {name: RecordingsExported, source: activities}
+        - {name: TranscriptsExported, source: activities}
+        - {name: CreatedExportJob, source: activities}
+      fields:
+        - {field: AppAccessContext.ClientAppName, status: unverified}
+        - {field: AppAccessContext.ClientAppId, status: unverified}
+        - {field: ChatName, status: unverified}
+        - {field: TeamName, status: unverified}
+        - {field: ChannelName, status: unverified}
+        - {field: Messages.Id, status: unverified}
+        # « with UTF-16 encoding »
+        - {field: Messages.SizeInBytes, status: unverified}
+        - {field: MessageId, status: unverified}
+        - {field: HostedContents.SizeInBytes, status: unverified}
+    teams_link:
+      operations:
+        - {name: MessageCreatedHasLink, source: activities}
+        - {name: MessageEditedHasLink, source: activities}
+      fields:
+        # « Present for any URL sent in Teams messages » ; opérations qui le portent non dites.
+        - {field: MessageURLs, status: unverified}
+        - {field: MessageId, status: unverified}
+    user_accepted:
+      operations:
+        - {name: UserAccepted, source: activities}
+      fields:
+        - {field: ChatName, status: unverified}
+        - {field: Members.DisplayName, status: unverified}
+        - {field: Members.UPN, status: unverified}
+        - {field: ClientIP, source: schema, section: Common schema}
+    ediscovery:
+      operations:
+        - {name: PurviewSearchExportJobSubmitted, source: activities}
+        - {name: ReviewSetExportJobSubmitted, source: activities}
+      fields:
+        - {field: CaseName, status: unverified}
+        - {field: CaseId, status: unverified}
+        - {field: Object1Name, status: unverified}
+        - {field: Object1Id, status: unverified}
+        - {field: DataSources, status: unverified}
+        - {field: QueryText, status: unverified}
+        - {field: ItemIds, status: unverified}
+        - {field: ItemNames, status: unverified}
+        - {field: ExportName, status: unverified}
+        - {field: JobId, status: unverified}
+        - {field: Settings, status: unverified}
+    forms:
+      operations:
+        # « Property ExportFormat:string is if the Excel file is Download or Online »
+        - {name: ExportForm, source: activities}
+        # « Property ViewType:string is whether form owner is viewing Detail or Aggregate »
+        - {name: ViewResponses, source: activities}
+        - {name: GetSummaryLink, source: activities}
+      fields:
+        - {field: FormName, status: unverified}
+        - {field: FormId, status: unverified}
+        - {field: FormTypes, status: unverified}
+        - {field: FormsUserTypes, status: unverified}
+        - {field: SourceApp, status: unverified}
+        # Emplacement non dit par la doc : ActivityParameters, puis la racine.
+        - {field: ActivityParameters.ExportFormat, status: unverified}
+        - {field: ActivityParameters.ViewType, status: unverified}
+    search:
+      operations:
+        - {name: SearchQueryInitiatedExchange, source: publication, url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1213.002/o365_sus_sharepoint_search/o365_sus_sharepoint_search.log}
+        - {name: SearchQueryInitiatedSharePoint, source: publication, url: https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1213.002/o365_sus_sharepoint_search/o365_sus_sharepoint_search.log}
+        # Écriture de la détection Splunk SharePoint (p minuscule) ; Microsoft et le jeu Splunk écrivent SharePoint.
+        - {name: SearchQueryInitiatedSharepoint, source: publication, url: https://research.splunk.com/cloud/3b6e1d36-6916-4eec-a7d5-bc98953ba595/}
+        - {name: SearchQueryPerformed, source: activities, url: https://learn.microsoft.com/en-us/purview/audit-log-activities}
+      fields:
+        # SearchQueryInitiatedExchange, SearchQueryInitiatedSharePoint (et …Sharepoint).
+        - {field: QueryText, source: publication, url: [https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1213.002/o365_sus_sharepoint_search/o365_sus_sharepoint_search.log, https://research.splunk.com/cloud/3b6e1d36-6916-4eec-a7d5-bc98953ba595/, https://github.com/12Knocksinna/Office365itpros/blob/master/FindCrucialSendAndSearchRecords.PS1]}
+        # SearchQueryPerformed.
+        - {field: SearchQueryText, source: publication, url: [https://media.githubusercontent.com/media/splunk/attack_data/master/datasets/attack_techniques/T1213.002/o365_sus_sharepoint_search/o365_sus_sharepoint_search.log, https://research.splunk.com/cloud/3b6e1d36-6916-4eec-a7d5-bc98953ba595/, https://www.elastic.co/guide/en/security/8.19/prebuilt-rule-8-19-17-m365-sharepoint-search-for-sensitive-content.html]}
+  # Noms d'action du réglage AuditOwner d'une boîte (Set up Audit (Premium)), jamais observés comme nom
+  # d'opération dans un enregistrement publié, bien qu'audit-log-activities les range dans la colonne
+  # Operation. Pas de parseur : hors inventaire.
+  searches_without_parser: [SearchQueryInitiated, SharepointSearchQueryInitiated]
+
+# Ce que les journaux peuvent prouver, lu par journals.py.
+logging:
+  # Licences qui font enregistrer les mails lus, attribuées au compte. « enabled by default for users that are
+  # assigned an Office 365 E3/E5 or Microsoft 365 E3/E5 license » (page relue le 2026-12-23) ; aucune autre licence
+  # n'est nommée. Par identifiant, d'après licenses.json : « Microsoft 365 E3 Extra Features » et les compléments E5
+  # n'en sont pas. Un plan Audit Premium actif compte aussi (service_plans.audit_premium_id).
+  mails_read_licenses_source: https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts
+  mails_read_licenses:
+    - 05e9a617-0261-4cee-bb44-138d3ef5d965   # Microsoft 365 E3
+    - 0c21030a-7e60-4ec7-9a0f-0042e0e0211a   # Microsoft 365 E3 (500 seats min)_HUB
+    - dcf0408c-aaec-446c-afd4-43e3683943ea   # Microsoft 365 E3 (no Teams)
+    - c2ac2ee4-9bb1-47e4-8541-d689c7e83371   # Microsoft 365 E3 - Unattended License
+    - c2fe850d-fbbb-4858-b67d-bd0c6e746da3   # Microsoft 365 E3 EEA (no Teams)
+    - 602e6573-55a3-46b1-a1a0-cc267991501a   # Microsoft 365 E3 EEA (no Teams) (500 seats min)_HUB
+    - a23dbafb-3396-48b3-ad9c-a304fe206043   # Microsoft 365 E3 EEA (no Teams) - Unattended License
+    - d61d61cc-f992-433f-a577-5bd016037eeb   # Microsoft 365 E3_USGOV_DOD
+    - ca9d1dd9-dfe9-4fef-b97c-9bc1ea3c3658   # Microsoft 365 E3_USGOV_GCCHIGH
+    - 06ebc4ee-1bb5-47dd-8120-11324bc54e06   # Microsoft 365 E5
+    - db684ac5-c0e7-4f92-8284-ef9ebde75d33   # Microsoft 365 E5 (500 seats min)_HUB
+    - 18a4bd3f-0b5b-4887-b04f-61dd0ee15f5e   # Microsoft 365 E5 (no Teams)
+    - c42b9cae-ea4f-4ab7-9717-81576235ccac   # Microsoft 365 E5 Developer (without Windows and Audio Conferencing)
+    - 3271cf8e-2be5-4a09-a549-70fd05baaa17   # Microsoft 365 E5 EEA (no Teams)
+    - 1e988bf3-8b7c-4731-bec0-4e2a2946600c   # Microsoft 365 E5 EEA (no Teams) (500 seats min)_HUB
+    - 6ee4114a-9b2d-4577-9e7a-49fa43d222d3   # Microsoft 365 E5 EEA (no Teams) with Calling Minutes
+    - 90277bc7-a6fe-4181-99d8-712b08b8d32b   # Microsoft 365 E5 EEA (no Teams) without Audio Conferencing
+    - a640eead-25f6-4bec-97e3-23cfd382d7c2   # Microsoft 365 E5 EEA (no Teams) without Audio Conferencing (500 seats min)_HUB
+    - a91fc4e0-65e5-4266-aa76-4037509c1626   # Microsoft 365 E5 with Calling Minutes
+    - cd2925a3-5076-4233-8931-638a8c94f773   # Microsoft 365 E5 without Audio Conferencing
+    - 2113661c-6509-4034-98bb-9c47bd28d63c   # Microsoft 365 E5 without Audio Conferencing (500 seats min)_HUB
+    - 4eb45c5b-0d19-4e33-b87c-adfc25268f20   # Microsoft 365 E5_USGOV_GCCHIGH
+    - 6fd2c87f-b296-42f0-b197-1e91e994b900   # Office 365 E3
+    - 46c3a859-c90d-40b3-9551-6178a48d5c18   # Office 365 E3 (no Teams)
+    - 189a915c-fe4f-4ffa-bde4-85b9628d07a0   # Office 365 E3 Developer
+    - d711d25a-a21c-492f-bd19-aae1e8ebaf30   # Office 365 E3 EEA (no Teams)
+    - b107e5a3-3e60-4c0d-a184-a7e4395eb44c   # Office 365 E3_USGOV_DOD
+    - aea38a85-9bd5-4981-aa00-616b411205bf   # Office 365 E3_USGOV_GCCHIGH
+    - c7df2760-2c81-4ef7-b578-5b5392b571df   # Office 365 E5
+    - cf50bae9-29e8-4775-b07c-56ee10e3776d   # Office 365 E5 EEA (no Teams)
+    - 71772aeb-4bb8-4f74-9dd4-36c7a9b5ca74   # Office 365 E5 EEA (no Teams) without Audio Conferencing
+    - 26d45bd9-adf1-46cd-a9e1-51e9a5524128   # Office 365 E5 Without Audio Conferencing
+  # Actions d'AuditOwner nécessaires à chaque journal de la boîte, et opérations de l'audit unifié qui le prouvent.
+  owner_actions_source: https://learn.microsoft.com/en-us/purview/audit-mailboxes
+  mailbox:
+    mails_read: {actions: [MailItemsAccessed], operations: [MailItemsAccessed]}
+    sent: {actions: [Send], operations: [Send]}
+    deleted: {actions: [MoveToDeletedItems, SoftDelete, HardDelete], operations: [MoveToDeletedItems, SoftDelete, HardDelete]}
+    mailbox_searches: {actions: [SearchQueryInitiated], operations: [SearchQueryInitiatedExchange]}
+    sharepoint_searches:
+      actions: [SharepointSearchQueryInitiated]
+      operations: [SearchQueryInitiatedSharePoint, SearchQueryInitiatedSharepoint]
+  # Fichiers et Teams : champ Workload du schéma commun, ou opérations des sections files, sharing et teams d'exfiltration.
+  files_workloads: [SharePoint, OneDrive, MicrosoftTeams]
+  # Marque d'une suspension de l'enregistrement des mails lus, dans OperationProperties : page archivée de Microsoft,
+  # jamais vue dans un dossier réel.
+  throttled_field: IsThrottled
+  throttled_source: https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries/blob/master/Exfiltration/MailItemsAccessed%20Throttling%20%5BNobelium%5D.md
+  throttled_status: unverified
+
+# Commandes qui coupent ou rétablissent l'audit, lues par audit_changes.py.
+audit_changes:
+  # Actions qu'une boîte enregistre par défaut, par liste : « Mailbox actions for user mailboxes », page du 2026-06-19. Send n'existe pas dans
+  # AuditDelegate. Les recherches (SearchQueryInitiated…) ne sont jamais activées par défaut.
+  default_actions_source: https://learn.microsoft.com/en-us/purview/audit-mailboxes
+  default_actions:
+    AuditOwner: [MailItemsAccessed, MoveToDeletedItems, SoftDelete, HardDelete, Send]
+    AuditDelegate: [MailItemsAccessed, MoveToDeletedItems, SoftDelete, HardDelete]
+    AuditAdmin: [MailItemsAccessed, MoveToDeletedItems, SoftDelete, HardDelete, Send]
+  # Liste que remet chaque valeur de -DefaultAuditSet (même page).
+  default_sets: {Owner: AuditOwner, Delegate: AuditDelegate, Admin: AuditAdmin}
+  # Toutes les actions de la page, pour reconnaître une liste d'actions d'un texte que l'outil ne comprend pas.
+  known_actions: [AddFolderPermissions, ApplyRecord, ApplyRecordLabel, AttachmentAccess, Copy, Create, FolderBind, HardDelete, MailboxLogin, MailItemsAccessed,
+    MessageBind, ModifyFolderPermissions, Move, MoveToDeletedItems, RecordDelete, RemoveFolderPermissions, SearchQueryInitiated, Send, SendAs, SendOnBehalf,
+    SharepointSearchQueryInitiated, SoftDelete, Update, UpdateCalendarDelegation, UpdateComplianceTag, UpdateFolderPermissions, UpdateInboxRules]

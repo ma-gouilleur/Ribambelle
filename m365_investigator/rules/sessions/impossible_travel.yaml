@@ -1,0 +1,10 @@
+id: impossible_travel
+label: Voyage impossible
+description: >-
+  Deux connexions réussies consécutives de l'utilisateur viennent de pays
+  différents à moins de 2 h d'intervalle. Le pays est la seule précision
+  disponible en repli UAL. Les connexions réussies sans pays connu sont
+  ignorées : elles n'apportent aucune information de lieu.
+type: impossible_travel
+field: country_code
+max_gap_minutes: 120

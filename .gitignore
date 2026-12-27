@@ -1,0 +1,5 @@
+.venv/
+config.toml
+cases/
+*.duckdb
+__pycache__/

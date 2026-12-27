@@ -1,0 +1,7 @@
+id: microsoft_risk
+label: Risque signalé par Microsoft
+description: >-
+  Microsoft donne au moins un type de risque à la connexion, quel que soit l'état
+  de ce risque (écarté et traité compris).
+type: non_empty
+field: risk_types

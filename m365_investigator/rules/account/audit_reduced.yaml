@@ -1,0 +1,7 @@
+id: "réduit l'audit"
+label: Audit de la boîte réduit
+description: >-
+  Une commande qui retire des actions de l'audit de la boîte ou le règle sur non, ou dont l'outil ne comprend pas la valeur.
+  Toujours signalée, quels que soient l'auteur, l'IP et l'heure.
+type: audit_change
+settings: [enabled, AuditOwner, AuditDelegate, AuditAdmin, unread]

@@ -1,0 +1,28 @@
+# Copier en config.toml (ignoré par git) et adapter.
+# Chemins relatifs : résolus par rapport au dossier qui contient ce fichier.
+
+# Facultatif. Par défaut : « Microsoft Graph Command Line Tools »
+# (14d82eec-204b-4c2f-b7e8-296a70dab67e), application Microsoft, aucune app
+# registration à créer chez le client. Les scopes demandés sont ceux de
+# m365_investigator/sources.yaml (auth.graph_scopes).
+# client_id = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
+
+# Dossiers d'enquête, hors du dépôt.
+cases_root = "../cases"
+
+mourineez_url = "http://127.0.0.1:8000"
+
+# Séparateur des exports CSV (UTF-8 avec BOM). « ; » : celui qu'attend un Excel français.
+# Les mises en forme Microsoft gardent la virgule.
+csv_delimiter = ";"
+
+# Extraction de l'activité : fenêtre active d'une session, en minutes, autour de
+# sa première et de sa dernière connexion. Elle sert à découper les plages
+# d'UAL à extraire et à repérer un chevauchement avec une session légitime.
+# Mêmes valeurs avec ou sans Entra ID P1.
+activity_margin_before_minutes = 10
+activity_margin_after_minutes = 180
+
+# Point d'entrée : fenêtre des mails lus avant l'ancre (première connexion de la
+# première session malveillante), en heures.
+entry_window_hours = 24

@@ -1,0 +1,6 @@
+id: inbox_rule_deleted
+label: Règle de boîte supprimée
+description: >-
+  Une règle de la boîte du compte supprimée par Remove-InboxRule pendant une plage malveillante, marges comprises, ou depuis une
+  IP de l'attaquant, quel qu'en soit l'auteur.
+type: rule_deleted

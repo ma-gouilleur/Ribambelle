@@ -1,0 +1,8 @@
+id: mfa_added_during_compromise
+label: Méthode MFA ajoutée pendant la compromission
+description: >-
+  Une méthode d'authentification dont la date d'ajout (createdDateTime) tombe
+  dans une plage malveillante, marges comprises ; sans date, pas de marquage.
+  L'événement d'audit Entra d'enregistrement, qui a un auteur et une IP, suit la
+  règle de suspicious_security_action.
+type: mfa_in_malicious_range

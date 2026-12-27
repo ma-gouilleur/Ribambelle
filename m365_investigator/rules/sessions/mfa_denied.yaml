@@ -1,0 +1,9 @@
+id: mfa_denied
+label: MFA refusée ou sans réponse
+description: >-
+  Une notification de MFA refusée par l'utilisateur, ou au moins 3 notifications
+  sans réponse en moins de 60 minutes dans le dossier, quelles que soient l'IP et
+  la session (exactement 60 minutes ne déclenche pas).
+type: mfa_denied
+min_no_answer: 3
+window_minutes: 60

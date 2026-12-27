@@ -1,0 +1,7 @@
+id: failed_burst
+label: Rafale d'échecs
+description: Au moins 10 connexions en échec depuis une même IP en moins d'une heure.
+type: burst
+group_by: ip
+min_count: 10
+window_minutes: 60

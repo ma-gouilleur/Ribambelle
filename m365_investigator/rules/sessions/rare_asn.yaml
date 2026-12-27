@@ -1,0 +1,8 @@
+id: rare_asn
+label: ASN rare
+description: >-
+  La session contient un ASN présent dans moins de 10 % des sessions de
+  l'utilisateur sur la période collectée (exactement 10 % ne déclenche pas).
+type: rare_value
+field: asn
+max_share_percent: 10

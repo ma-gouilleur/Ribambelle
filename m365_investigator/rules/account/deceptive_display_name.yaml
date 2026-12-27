@@ -1,0 +1,8 @@
+id: "nom affiché trompeur"
+label: Nom affiché trompeur
+description: >-
+  Une règle de boîte transfère, redirige ou transfère en pièce jointe vers un destinataire dont le nom affiché est une adresse différente de sa
+  vraie adresse : l'auteur de la règle choisit ce nom. Pas de badge quand les deux adresses sont au compte enquêté (son adresse, et les alias de
+  sa fiche Entra si elle a été lue), ni quand elles ne diffèrent que par la casse. Une ancienne adresse ou un alias d'un collègue le donne donc.
+type: deceptive_name
+rule_fields: [ForwardTo, RedirectTo, ForwardAsAttachmentTo]

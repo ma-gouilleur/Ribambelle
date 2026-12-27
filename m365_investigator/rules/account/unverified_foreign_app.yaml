@@ -1,0 +1,26 @@
+id: unverified_foreign_app
+label: Consentement à une application non vérifiée d'un autre tenant
+description: >-
+  Un consentement délégué (état du compte) dont l'application cliente n'a pas
+  d'éditeur vérifié et est enregistrée dans un autre tenant que celui du client,
+  hors tenants de excluded_owner_tenants. Tenant du client non lu : « autre »
+  est réputé vrai, la raison le dit. Fiche du service principal non lue, éditeur
+  ou tenant propriétaire absents de la fiche : pas de marquage. Ni l'historique
+  (audit Entra), ni les attributions de rôles d'application.
+type: unverified_foreign_app
+# Tenants propriétaires des applications Microsoft, dont beaucoup n'ont pas
+# d'éditeur vérifié. Source (lue le 2026-10-28) :
+# https://learn.microsoft.com/en-us/troubleshoot/entra/entra-id/governance/verify-first-party-apps-sign-in
+# - « f8cdef31-a31e-4b4a-93e4-5f571e91255a is the Microsoft Service's Microsoft
+#   Entra tenant ID » (AppOwnerTenantId des captures de la page) ;
+# - « Microsoft tenant-owned applications (tenant ID:
+#   72f988bf-86f1-41af-91ab-2d7cd011db47) ».
+# La page ne dit pas que ces deux tenants sont les seuls à posséder des
+# applications Microsoft : exhaustivité de la liste unverified.
+# - cdc5aeea-15c5-4db6-b079-fcadd2505dc2 : observé dans des publications comme
+#   propriétaire de Microsoft Graph Command Line Tools : https://github.com/merill/microsoft-info (2026-11-17) et
+#   https://github.com/Galvnyz/M365-Assess/issues/887 (2026-04), peut-être non
+#   indépendantes. La page Learn ci-dessus (2025-06-03) range pourtant cette
+#   application sous 72f988bf… : à vérifier sur un tenant (appOwnerOrganizationId).
+excluded_owner_tenants: [f8cdef31-a31e-4b4a-93e4-5f571e91255a, 72f988bf-86f1-41af-91ab-2d7cd011db47,
+                         cdc5aeea-15c5-4db6-b079-fcadd2505dc2]

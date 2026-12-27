@@ -1,0 +1,21 @@
+id: external_forwarding
+label: Transfert vers un domaine externe
+description: >-
+  Un transfert de règle, ou le transfert SMTP de la boîte, vers une adresse dont
+  le domaine n'est égal (sans tenir compte de la casse) à aucun domaine vérifié
+  du tenant, lus dans la dernière photo réussie de tenant_domains. Un
+  sous-domaine n'est interne que s'il est lui-même vérifié. Sans domaines lus,
+  comparaison avec le domaine de l'UPN du dossier, et la raison le dit
+  (« domaines du tenant non lus », ou « fichier illisible » avec le nom du
+  fichier quand cette photo est perdue). ForwardingAddress (destinataire interne)
+  n'en est pas un. UpdateInboxRules (règle créée dans Outlook) est lu aussi :
+  RuleActions décodé comme JSON, une action dont ActionType vaut exactement
+  « Forward », adresses cherchées dans tout le texte de RuleActions ; sans
+  adresse lisible, « transfert, destinataire non lu ». RuleActions qui n'est
+  pas du JSON, ou sans action Forward : pas de marquage. Sous sa seconde forme
+  (Name, Actions, ServerRule), les adresses sont celles des destinataires de
+  ServerRule ; illisible, l'action « Forward » ou « Redirect » suffit pour
+  « transfert, destinataire non lu ».
+type: external_forwarding
+rule_fields: [ForwardTo, RedirectTo, ForwardAsAttachmentTo]
+mailbox_fields: [ForwardingSmtpAddress]

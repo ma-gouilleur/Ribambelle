@@ -1,0 +1,8 @@
+id: "coupe l'audit"
+label: Coupure de l'audit
+description: >-
+  Une commande qui arrête l'audit unifié, l'audit des boîtes de tout le tenant, ou qui exclut le compte de l'audit des boîtes.
+  Toujours signalée, quels que soient l'auteur, l'IP et l'heure, même refusée par Exchange : la raison ajoute l'IP de
+  l'attaquant et la plage malveillante.
+type: audit_change
+settings: [unified, tenant, bypass]

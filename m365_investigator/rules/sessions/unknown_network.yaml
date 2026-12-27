@@ -1,0 +1,12 @@
+id: unknown_network
+label: Session utilisée depuis un réseau inconnu
+description: >-
+  Un événement de l'audit unifié de cette session vient d'un réseau (ASN) absent
+  de toutes ses connexions, réussies ou non : cas d'un jeton volé, dont l'attaquant
+  se sert sans se connecter. Deux numéros du même opérateur comptent pour un. Ne
+  signalent rien : un opérateur de la liste ci-dessous, une IP absente ou dont le
+  réseau n'est pas connu, une session dont aucune connexion n'a de réseau connu.
+type: unknown_network
+# Début du nom de l'opérateur dans IPinfo Lite : « Microsoft Corporation », « Microsoft Limited »… Un service de Microsoft qui
+# agit pour le compte y laisse sa propre adresse.
+ignored_operators: [Microsoft]

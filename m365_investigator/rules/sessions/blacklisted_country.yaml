@@ -1,0 +1,5 @@
+id: blacklisted_country
+label: Pays en liste noire
+description: Le pays figure dans la liste des pays.
+type: reference
+field: country_code

@@ -1,0 +1,6 @@
+id: "change la conservation de l'audit"
+label: Conservation de l'audit modifiée
+description: >-
+  Une politique de conservation de l'audit unifié créée, modifiée ou supprimée. Toujours signalée.
+type: audit_change
+settings: [retention]

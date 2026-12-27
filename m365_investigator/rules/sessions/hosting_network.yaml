@@ -1,0 +1,5 @@
+id: hosting_network
+label: Hébergeur
+description: Le réseau de la connexion est celui d'un hébergeur selon OpenASN, et la liste des VPN ne le connaît pas.
+type: reference
+field: asn

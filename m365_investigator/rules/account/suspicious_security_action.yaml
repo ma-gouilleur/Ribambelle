@@ -1,0 +1,11 @@
+id: suspicious_security_action
+label: Action suspecte sur la sécurité du compte
+description: >-
+  Une action de la section « Sécurité du compte » faite depuis une IP de
+  l'attaquant, à toute heure, ou pendant une plage malveillante, marges
+  comprises. Exception, dans une plage : une autre personne que le compte, depuis
+  une IP connue qui n'est pas de l'attaquant (le plus souvent, la réaction du
+  client). IP de l'attaquant : celle d'une session cochée malveillante, qui n'est
+  pas aussi celle d'une session légitime. L'ajout d'une méthode MFA suit la même
+  règle sous mfa_added_during_compromise.
+type: security_action
